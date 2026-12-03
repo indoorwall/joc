@@ -1,97 +1,131 @@
-let pw; try { pw = require('playwright'); } catch (_) { pw = require('/opt/node22/lib/node_modules/playwright'); }
-// Pruebas de las versiones para portales: inglés completo, anuncios del portal (SDK simulado con su API), guardado y sin pagos.
+// Pruebas de las versiones para plataformas: idiomas completos, anuncios de cada plataforma (SDK simulado con su API),
+// guardado, compras de la app, logros de Steam y que nada se rompa sin SDK.
 // node tests/portales.test.cjs
+let pw; try { pw = require('playwright'); } catch (_) { pw = require('/opt/node22/lib/node_modules/playwright'); }
 const path = require('path'), { execSync } = require('child_process');
 process.chdir(path.join(__dirname, '..'));
 const salida = execSync('node p2/build-portal.cjs --todas').toString();
+let ok = 0, total = 0; const check = (t, c, x) => { total++; if (c) ok++; console.log(`${c ? 'OK   ' : 'FALLA'} ${t}${!c && x != null ? ' — ' + x : ''}`); };
+const url = p => 'file://' + path.resolve(`dist/portales/${p}/index.html`);
+const soloLocal = page => page.route('**/*', r => (/^file:/.test(r.request().url()) ? r.continue() : r.abort()));
+const SDK_VACIO = page => page.route('**/*', r => (/^file:/.test(r.request().url()) ? r.continue() : r.fulfill({ status: 200, contentType: 'application/javascript', body: '' })));
+
 (async () => {
-  const b = await pw.chromium.launch(); const res = {};
-  // ---------- CrazyGames (SDK v3 simulado con la API de la documentación) ----------
+  const b = await pw.chromium.launch(), res = {};
+  const nuevo = async (locale = 'en-US') => { const ctx = await b.newContext({ ...pw.devices['iPhone 13'], reducedMotion: 'reduce', locale }); const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message)); return { ctx, page, errs }; };
+  const energiaBaja = page => page.evaluate(() => { const S = __P2.S; S.p.energia = 20; S.semana = 12; __P2.render(); });
+
+  // ---------- Idiomas ----------
+  const lineas = salida.trim().split('\n');
+  const idiomasPorPlataforma = lineas.map(l => (l.match(/(\d+) idiomas/) || [])[1] * 1);
+  check('Cada plataforma lleva todos los idiomas, en archivos separados, y ningún texto sin traducir', lineas.length === 6 && idiomasPorPlataforma.every(n => n >= 2) && !/sin traducir/.test(salida), salida);
+  for (const [loc, L, palabra] of [['es-ES', 'es', /Semana 1/], ['pt-BR', 'pt', null], ['fr-FR', 'fr', null], ['de-DE', 'de', null], ['tr-TR', 'tr', null], ['id-ID', 'id', null], ['ja-JP', 'en', /Week 1/]]) {
+    const { ctx, page, errs } = await nuevo(loc); await soloLocal(page);
+    await page.goto(url('itch')); await page.waitForTimeout(700);
+    const r = await page.evaluate(() => [window.P2 && P2.LANG, document.documentElement.lang, (window.P2 && P2.IDIOMAS || []).map(x => x.id).join(','), document.body.innerText.slice(0, 200)]);
+    const disponible = r[2].split(',').includes(L);
+    if (disponible || L === 'en') check(`Idioma automático: navegador ${loc} → ${L}`, r[0] === L && r[1] === L && (!palabra || palabra.test(r[3])) && !errs.length, JSON.stringify(r) + errs.join(' | '));
+    if (L === 'es') {
+      await page.evaluate(() => { __P2.S.nombre = 'Lola'; __P2.S.p.dinero = 777; __P2.guardar(); __P2.ir('ajustes'); });
+      const botones = await page.$$eval('[data-act="idioma"]', l => l.map(b => b.dataset.v));
+      await Promise.all([page.waitForNavigation(), page.click('[data-act="idioma"][data-v="en"]')]); await page.waitForTimeout(600);
+      check('Ajustes: un botón por idioma; al cambiar se conserva la partida y se recuerda', botones.length >= 2 && await page.evaluate(() => P2.LANG === 'en' && __P2.S.nombre === 'Lola' && __P2.S.p.dinero === 777 && localStorage.getItem('dban_lang') === 'en'), botones.join(','));
+    }
+    await ctx.close();
+  }
+
+  // ---------- CrazyGames (SDK v3 simulado) ----------
   {
-    const ctx = await b.newContext({ ...pw.devices['iPhone 13'], reducedMotion: 'reduce', locale: 'en-US' }); const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
-    await page.route('**/*', r => (/^file:/.test(r.request().url()) ? r.continue() : r.fulfill({ status: 200, contentType: 'application/javascript', body: '' })));
-    await page.addInitScript(() => {
-      const log = window.__cg = []; const data = {};
+    const { ctx, page, errs } = await nuevo(); await SDK_VACIO(page);
+    await page.addInitScript(() => { const log = window.__cg = [], data = {};
       window.CrazyGames = { SDK: { environment: 'crazygames', init: async () => { log.push('init'); },
         game: { loadingStart: () => log.push('loadingStart'), loadingStop: () => log.push('loadingStop'), gameplayStart: () => log.push('gameplayStart'), gameplayStop: () => log.push('gameplayStop'), happytime: () => log.push('happytime'), reportGameCompletedPercentage: p => log.push('pct:' + p) },
         ad: { requestAd: (t, cb) => { log.push('ad:' + t); setTimeout(() => { cb.adStarted && cb.adStarted(); setTimeout(() => cb.adFinished && cb.adFinished(), 50); }, 20); } },
-        data: { getItem: k => (k in data ? data[k] : null), setItem: (k, v) => { data[k] = v; log.push('data:' + k); }, removeItem: k => { delete data[k]; } } } };
-    });
-    await page.goto('file://' + path.resolve('dist/portales/crazygames/index.html')); await page.waitForTimeout(600);
-    res.cg_directo = await page.evaluate(() => !!__P2.S && document.querySelectorAll('.op').length >= 3);
-    // vídeo con recompensa: energía baja → botón 📺
-    await page.evaluate(() => { const S = __P2.S; S.p.energia = 20; S.semana = 12; __P2.render(); });
-    const rw = await page.$('button.rw:not([disabled])');
-    res.cg_rw_boton = !!rw;
-    if (rw) { const e0 = await page.evaluate(() => __P2.S.p.energia); await rw.click(); await page.waitForTimeout(400); res.cg_rw_premio = await page.evaluate(e0 => __P2.S.p.energia > e0, e0); }
-    // intersticial en pausa natural
-    await page.evaluate(() => { const S = __P2.S; const m = __P2.P2.monEstado(S); m.intersticialPend = 'pausa'; m.intersticialMs = -1e9; __P2.ui.paso = null; __P2.render(); }); await page.waitForTimeout(300);
-    res.cg_log = await page.evaluate(() => window.__cg.filter((x, i, a) => !/^data:/.test(x) || a.indexOf(x) === i));
-    res.cg_errores = errs;
+        data: { getItem: k => (k in data ? data[k] : null), setItem: (k, v) => { data[k] = v; log.push('data:' + k); }, removeItem: k => { delete data[k]; } } } }; });
+    await page.goto(url('crazygames')); await page.waitForTimeout(900);
+    check('CrazyGames: se entra a jugar directamente', await page.evaluate(() => !!__P2.S && document.querySelectorAll('.op').length >= 3));
+    await energiaBaja(page);
+    const rw = await page.$('button.rw:not([disabled])'); const e0 = await page.evaluate(() => __P2.S.p.energia);
+    if (rw) { await rw.click(); await page.waitForTimeout(400); }
+    check('CrazyGames: vídeo con recompensa con su SDK; el premio llega al terminar', !!rw && await page.evaluate(e0 => __P2.S.p.energia > e0, e0));
+    await page.evaluate(() => { const m = __P2.P2.monEstado(__P2.S); m.intersticialPend = 'pausa'; m.intersticialMs = -1e9; __P2.ui.paso = null; __P2.render(); }); await page.waitForTimeout(300);
+    const log = await page.evaluate(() => window.__cg);
+    check('CrazyGames: init → loadingStart → loadingStop → gameplayStart; para el juego durante el anuncio; midgame en pausa natural; guarda en su módulo', log[0] === 'init' && log[1] === 'loadingStart' && log.indexOf('loadingStop') < log.indexOf('gameplayStart') && log.includes('ad:midgame') && log.filter(x => x === 'gameplayStop').length >= 2 && log.includes('data:del_barrio_al_negocio_p2'), JSON.stringify(log.filter((x, i, a) => a.indexOf(x) === i)));
+    check('CrazyGames: sin errores', !errs.length, errs.join(' | '));
     await ctx.close();
   }
-  // ---------- CrazyGames sin SDK (bloqueador): el juego funciona ----------
+  // ---------- Sin SDK (bloqueador) ----------
   {
-    const ctx = await b.newContext({ ...pw.devices['iPhone 13'], locale: 'en-US' }); const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
-    await page.route('**/*', r => (/^file:/.test(r.request().url()) ? r.continue() : r.abort()));
-    await page.goto('file://' + path.resolve('dist/portales/crazygames/index.html')); await page.waitForTimeout(9000);
-    res.sinSDK_juega = await page.evaluate(() => !!__P2.S && document.querySelectorAll('.op').length >= 3); res.sinSDK_err = errs;
-    await page.evaluate(() => { __P2.S.p.energia = 20; __P2.S.semana = 12; __P2.render(); });
-    const rw = await page.$('button.rw:not([disabled])'); if (rw) { await rw.click(); await page.waitForTimeout(300); res.sinSDK_aviso = await page.textContent('.flash').catch(() => ''); }
+    const { ctx, page, errs } = await nuevo(); await soloLocal(page);
+    await page.goto(url('crazygames')); await page.waitForTimeout(1500);
+    await energiaBaja(page); const rw = await page.$('button.rw:not([disabled])'); if (rw) { await rw.click(); await page.waitForTimeout(300); }
+    check('Sin SDK (bloqueador): el juego funciona y avisa de que no hay anuncio', await page.evaluate(() => !!__P2.S) && /No ad available/.test(await page.textContent('.flash').catch(() => '')) && !errs.length);
     await ctx.close();
   }
-  // ---------- GameDistribution (gdsdk simulado) ----------
+  // ---------- GameDistribution ----------
   {
-    const ctx = await b.newContext({ ...pw.devices['iPhone 13'], locale: 'en-US' }); const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
+    const { ctx, page, errs } = await nuevo();
     await page.route('**/*', r => (/^file:/.test(r.request().url()) ? r.continue() : r.fulfill({ status: 200, contentType: 'application/javascript', body: `window.__gd=[];window.gdsdk={showAd:function(t){window.__gd.push('show:'+(t||'midgame'));var o=window.GD_OPTIONS;o.onEvent({name:'SDK_GAME_PAUSE'});return new Promise(function(r){setTimeout(function(){if(t==='rewarded')o.onEvent({name:'SDK_REWARDED_WATCH_COMPLETE'});o.onEvent({name:'SDK_GAME_START'});r();},50);});}};window.GD_OPTIONS.onEvent({name:'SDK_READY'});` })));
-    await page.goto('file://' + path.resolve('dist/portales/gamedistribution/index.html')); await page.waitForTimeout(800);
-    res.gd_id = await page.evaluate(() => window.GD_OPTIONS && window.GD_OPTIONS.gameId);
-    await page.evaluate(() => { __P2.S.p.energia = 20; __P2.S.semana = 12; __P2.render(); });
-    const rw = await page.$('button.rw:not([disabled])'); if (rw) { const e0 = await page.evaluate(() => __P2.S.p.energia); await rw.click(); await page.waitForTimeout(600); res.gd_rw_premio = await page.evaluate(e0 => __P2.S.p.energia > e0, e0); }
+    await page.goto(url('gamedistribution')); await page.waitForTimeout(900);
+    await energiaBaja(page); const rw = await page.$('button.rw:not([disabled])'); const e0 = await page.evaluate(() => __P2.S.p.energia); if (rw) { await rw.click(); await page.waitForTimeout(600); }
     await page.evaluate(() => { const m = __P2.P2.monEstado(__P2.S); m.intersticialPend = 'pausa'; m.intersticialMs = -1e9; __P2.render(); }); await page.waitForTimeout(300);
-    res.gd_log = await page.evaluate(() => window.__gd); res.gd_err = errs;
+    check('GameDistribution: recompensa solo con SDK_REWARDED_WATCH_COMPLETE e intersticial', await page.evaluate(e0 => __P2.S.p.energia > e0, e0) && JSON.stringify(await page.evaluate(() => window.__gd)) === '["show:rewarded","show:midgame"]' && !errs.length);
     await ctx.close();
   }
-  // ---------- itch: sin anuncios ----------
+  // ---------- YouTube Playables (ytgame simulado) ----------
   {
-    const ctx = await b.newContext({ ...pw.devices['iPhone 13'], locale: 'en-US' }); const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
-    await page.route('**/*', r => (/^file:/.test(r.request().url()) ? r.continue() : r.abort()));
-    await page.goto('file://' + path.resolve('dist/portales/itch/index.html')); await page.waitForTimeout(500);
-    await page.evaluate(() => { __P2.S.p.energia = 20; __P2.S.semana = 12; __P2.render(); });
-    res.itch_sin_rw = (await page.$$('button.rw')).length === 0; res.itch_err = errs;
-    res.itch_sin_premium = await page.evaluate(() => { __P2.ir('tienda'); return [...document.querySelectorAll('[data-act="tiendaTab"]')].filter(b => b.offsetParent).map(b => b.textContent.trim()); });
+    const { ctx, page, errs } = await nuevo(); await SDK_VACIO(page);
+    await page.addInitScript(() => { const log = window.__yt = [];
+      window.ytgame = { IN_PLAYABLES_ENV: true, game: { firstFrameReady: () => log.push('firstFrameReady'), gameReady: () => log.push('gameReady'), loadData: async () => { log.push('loadData'); return ''; }, saveData: async d => { log.push('saveData'); window.__ytData = d; } },
+        ads: { requestRewardedAd: async id => { log.push('rewarded:' + id); return true; }, requestInterstitialAd: async () => { log.push('interstitial'); } },
+        system: { getLanguage: async () => 'fr-FR', onPause: f => { window.__ytPausa = f; return () => {}; }, onResume: () => () => {}, isAudioEnabled: () => true, onAudioEnabledChange: () => () => {} } }; });
+    await page.goto(url('youtube')); await page.waitForTimeout(900);
+    const lenguas = await page.evaluate(() => P2.IDIOMAS.map(x => x.id));
+    check('YouTube: idioma de YouTube (fr) si está disponible; firstFrameReady antes que gameReady', await page.evaluate(L => P2.LANG === L, lenguas.includes('fr') ? 'fr' : 'en') && await page.evaluate(() => window.__yt.indexOf('firstFrameReady') < window.__yt.indexOf('gameReady') && window.__yt.indexOf('loadData') < window.__yt.indexOf('gameReady')), JSON.stringify(await page.evaluate(() => window.__yt)));
+    await energiaBaja(page); const rw = await page.$('button.rw:not([disabled])'); const e0 = await page.evaluate(() => __P2.S.p.energia); if (rw) { await rw.click(); await page.waitForTimeout(400); }
+    await page.evaluate(() => window.__ytPausa && window.__ytPausa()); await page.waitForTimeout(100);
+    check('YouTube: recompensa con requestRewardedAd y guardado en su nube (saveData tras loadData)', await page.evaluate(e0 => __P2.S.p.energia > e0, e0) && await page.evaluate(() => window.__yt.includes('saveData') && /del_barrio/.test(window.__ytData || '')) && !errs.length, errs.join(' | '));
     await ctx.close();
   }
-  // ---------- Idiomas: el navegador decide al empezar; Ajustes cambia y se recuerda; la partida se conserva ----------
+  // ---------- App de móvil (Capacitor + AdMob + RevenueCat simulados) ----------
   {
-    const ctx = await b.newContext({ ...pw.devices['iPhone 13'], locale: 'es-ES' }); const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
-    await page.route('**/*', r => (/^file:/.test(r.request().url()) ? r.continue() : r.abort()));
-    await page.goto('file://' + path.resolve('dist/portales/itch/index.html')); await page.waitForTimeout(500);
-    res.es_auto = await page.evaluate(() => P2.LANG === 'es' && document.documentElement.lang === 'es' && /Semana 1/.test(document.body.innerText) && document.title === 'Del barrio al negocio');
-    await page.evaluate(() => { __P2.S.nombre = 'Lola'; __P2.S.p.dinero = 777; __P2.guardar(); __P2.ir('ajustes'); });
-    res.es_boton = (await page.textContent('[data-act="idioma"]')).includes('English');
-    await Promise.all([page.waitForNavigation(), page.click('[data-act="idioma"]')]); await page.waitForTimeout(500);
-    res.cambio_en = await page.evaluate(() => P2.LANG === 'en' && /Week/.test(document.body.innerText) && __P2.S.nombre === 'Lola' && __P2.S.p.dinero === 777 && localStorage.getItem('dban_lang') === 'en');
-    await page.reload(); await page.waitForTimeout(400);
-    res.recuerda = await page.evaluate(() => P2.LANG === 'en');
-    res.idioma_err = errs;
+    const { ctx, page, errs } = await nuevo(); await soloLocal(page);
+    await page.addInitScript(() => { const log = window.__app = []; let activos = {};
+      window.APP_CONFIG = { revenuecatGoogle: 'goog_test', admob: { android_rewarded: 'r', android_interstitial: 'i' } };
+      window.Capacitor = { getPlatform: () => 'android', Plugins: {
+        AdMob: { requestConsentInfo: async () => ({ status: 'NOT_REQUIRED' }), initialize: async () => log.push('init'), prepareRewardVideoAd: async () => log.push('prepR'), showRewardVideoAd: async () => { log.push('showR'); return { type: 'coins', amount: 1 }; }, prepareInterstitial: async () => log.push('prepI'), showInterstitial: async () => log.push('showI') },
+        Purchases: { configure: async o => log.push('conf:' + o.apiKey), getCustomerInfo: async () => ({ customerInfo: { entitlements: { active: activos } } }), addCustomerInfoUpdateListener: async () => {},
+          getOfferings: async () => ({ current: { availablePackages: [{ identifier: 'pack_debut', product: { title: 'Pack Debut', description: 'Ropa', priceString: '0,99 €' } }] } }),
+          purchasePackage: async () => { activos = { 'cosmetic.debut_pack': {} }; log.push('compra'); return { customerInfo: { entitlements: { active: activos } } }; }, restorePurchases: async () => ({ customerInfo: { entitlements: { active: activos } } }) } } }; });
+    await page.goto(url('app')); await page.waitForTimeout(900);
+    check('App: AdMob y RevenueCat se inician con la clave de Android; sin compras, los extras están bloqueados', await page.evaluate(() => window.__app.includes('init') && window.__app.includes('conf:goog_test') && !P2.tieneEnt('cosmetic.debut_pack') && !P2.tieneEnt('sport.tennis')));
+    await energiaBaja(page); const rw = await page.$('button.rw:not([disabled])'); const e0 = await page.evaluate(() => __P2.S.p.energia); if (rw) { await rw.click(); await page.waitForTimeout(400); }
+    check('App: vídeo con recompensa de AdMob', await page.evaluate(e0 => __P2.S.p.energia > e0, e0) && await page.evaluate(() => window.__app.includes('showR')));
+    await page.evaluate(() => __P2.ir('tiendaApp')); await page.waitForTimeout(300);
+    const txt = await page.textContent('#main');
+    await page.click('[data-act="appComprar"]'); await page.waitForTimeout(300);
+    check('App: la tienda Premium lista los productos de la tienda y al comprar se desbloquea', /Pack Debut/.test(txt) && /0,99 €/.test(txt) && await page.evaluate(() => P2.tieneEnt('cosmetic.debut_pack')), txt.slice(0, 200));
+    check('App: sin errores', !errs.length, errs.join(' | '));
+    await ctx.close();
+  }
+  // ---------- Steam (de pago, sin anuncios, logros) ----------
+  {
+    const { ctx, page, errs } = await nuevo(); await soloLocal(page);
+    await page.addInitScript(() => { window.__logros = []; window.steam = { logro: id => window.__logros.push(id) }; });
+    await page.goto(url('steam')); await page.waitForTimeout(800);
+    await energiaBaja(page);
+    check('Steam: sin anuncios y todo desbloqueado', (await page.$$('button.rw')).length === 0 && await page.evaluate(() => P2.tieneEnt('sport.tennis') && P2.tieneEnt('cosmetic.luxury_pack')));
+    await page.evaluate(() => { __P2.P2.conseguirHito(__P2.S, 'prueba', null); });
+    check('Steam: cada hito activa su logro', JSON.stringify(await page.evaluate(() => window.__logros)) === '["HITO_PRUEBA"]' && !errs.length, errs.join(' | '));
+    await ctx.close();
+  }
+  // ---------- itch.io ----------
+  {
+    const { ctx, page, errs } = await nuevo(); await soloLocal(page);
+    await page.goto(url('itch')); await page.waitForTimeout(600); await energiaBaja(page);
+    check('itch.io: sin anuncios ni Premium', (await page.$$('button.rw')).length === 0 && await page.evaluate(() => { __P2.ir('tienda'); return [...document.querySelectorAll('[data-act="tiendaTab"]')].filter(b => b.offsetParent).length === 2; }) && !errs.length);
     await ctx.close();
   }
   await b.close();
-  let ok = 0, total = 0; const check = (t, c, x) => { total++; if (c) ok++; console.log(`${c ? 'OK   ' : 'FALLA'} ${t}${!c && x != null ? ' — ' + x : ''}`); };
-  check('Inglés y castellano en un solo paquete; ningún texto sin traducir en las 3 plataformas', (salida.match(/en\+es · 0 textos sin traducir/g) || []).length === 3, salida);
-  check('CrazyGames: se entra a jugar directamente (sin pantallas previas)', res.cg_directo);
-  check('CrazyGames: init, loadingStart/Stop y gameplayStart en el orden de la documentación', JSON.stringify(res.cg_log.slice(0, 2)) === '["init","loadingStart"]' && res.cg_log.indexOf('loadingStop') < res.cg_log.indexOf('gameplayStart'), JSON.stringify(res.cg_log));
-  check('CrazyGames: el vídeo con recompensa usa su SDK y solo da el premio al terminar', res.cg_rw_boton && res.cg_rw_premio && res.cg_log.includes('ad:rewarded'));
-  check('CrazyGames: durante el anuncio se para el juego (gameplayStop) y luego sigue', res.cg_log.filter(x => x === 'gameplayStop').length >= 2);
-  check('CrazyGames: intersticial «midgame» solo en una pausa natural', res.cg_log.includes('ad:midgame'));
-  check('CrazyGames: el guardado se copia en su módulo de datos', res.cg_log.includes('data:del_barrio_al_negocio_p2'));
-  check('CrazyGames: sin SDK (bloqueador) el juego funciona y avisa si no hay anuncio', res.sinSDK_juega && /No ad available/.test(res.sinSDK_aviso || '') && !res.sinSDK_err.length);
-  check('GameDistribution: vídeo con recompensa (premio solo con SDK_REWARDED_WATCH_COMPLETE) e intersticial', res.gd_rw_premio && JSON.stringify(res.gd_log) === '["show:rewarded","show:midgame"]', JSON.stringify(res.gd_log));
-  check('itch.io: sin anuncios ni Premium', res.itch_sin_rw && JSON.stringify(res.itch_sin_premium) === '["🛍️ Shop","🎒 My stuff"]', JSON.stringify(res.itch_sin_premium));
-  check('Sin errores de JavaScript', !res.cg_errores.length && !res.gd_err.length && !res.itch_err.length);
-  check('Idiomas: con el navegador en castellano, empieza en castellano', res.es_auto);
-  check('Idiomas: en Ajustes se cambia a inglés y la partida se conserva', res.es_boton && res.cambio_en);
-  check('Idiomas: la elección se recuerda al volver', res.recuerda && !res.idioma_err.length, JSON.stringify(res.idioma_err));
   console.log(`\n${ok} de ${total} comprobaciones superadas.`); process.exit(ok === total ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(1); });

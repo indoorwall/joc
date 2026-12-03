@@ -1,0 +1,8 @@
+HITO_PRUEBA — Consigue una prueba
+HITO_CONTRATO — Firma tu primer contrato profesional
+HITO_TITULAR — Sé titular en 3 partidos
+HITO_PATRO — Firma tu primer patrocinador
+HITO_CAPITAL — Reúne el capital para el traspaso
+HITO_EMPRESA — Compra tu primera empresa
+HITO_RENTABLE — Mantén la empresa rentable 6 semanas seguidas
+HITO_INVERSION2 — Elige tu segunda inversión

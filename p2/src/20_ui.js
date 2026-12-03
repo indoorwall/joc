@@ -39,7 +39,7 @@
   }
   function dineroTop(s) {
     const d = ui.dinPrev != null && ui.dinSeed === s.seed ? Math.round(s.p.dinero - ui.dinPrev) : 0; ui.dinPrev = s.p.dinero; ui.dinSeed = s.seed;
-    return `<div class="dinero" data-act="vista" data-v="patrimonio" role="button" aria-label="Mi dinero">💶 <b>${esc(eur(s.p.dinero))}</b>${d ? `<span class="dDelta ${d > 0 ? 'mas' : 'menos'}" aria-hidden="true">${d > 0 ? '+' : '−'}${esc(eur(Math.abs(d)))}</span>` : ''}</div>`;
+    return `<div class="dinero ${d > 0 ? 'brilla' : ''}" data-act="vista" data-v="patrimonio" role="button" aria-label="Mi dinero">💶 <b>${esc(eur(s.p.dinero))}</b>${d ? `<span class="dDelta ${d > 0 ? 'mas' : 'menos'}" aria-hidden="true">${d > 0 ? '+' : '−'}${esc(eur(Math.abs(d)))}</span>` : ''}</div>`;
   }
   function nombreFase(s) {
     if (s.fase === 'retirado') { const id = P2.prestige(s).activa; return id ? `${P2.CARRERAS_PRESTIGE[id].ic} ${P2.CARRERAS_PRESTIGE[id].n}` : '👋 Retirado/a del deporte'; }
@@ -485,7 +485,7 @@
     };
     return `<div class="card tiendaTop"><div class="fila"><div><h2>🛍️ Tienda</h2><p class="small">Disfruta lo que ganas. Nada es obligatorio para competir; algunos objetos ayudan un poco. Toca 🤍 para marcar tu objetivo.</p></div>
         <div class="saldoBox"><small>Disponible</small><b class="oro">${esc(eur(s.p.dinero))}</b></div></div></div>
-      ${tabs}${htmlEscaparate(s)}${htmlOfertaEspecial(s, tile)}
+      ${tabs}${P2.MONETIZATION.activa && tab === 'tienda' && !P2.bloqueoRewarded(s, 'caja') ? `<div class="card rwCard"><b>🎁 Caja sorpresa</b><p class="small">Una prenda o un accesorio de la Tienda, gratis. Una vez cada ${P2.MONETIZATION.rewarded.caja.cadaSemanas} semanas.</p>${rwBtn(s, 'caja', {}, 'Abrir la caja')}</div>` : ''}${htmlEscaparate(s)}${htmlOfertaEspecial(s, tile)}
       <div class="cats" role="tablist">${P2.CATEGORIAS_TIENDA.map(c => `<button role="tab" aria-selected="${c.id === cat}" data-act="cat" data-v="${c.id}" class="${c.id === cat ? 'sel' : ''}"><span>${c.ic}</span>${c.n}</button>`).join('')}</div>
       <div class="prods">${prods.map(tile).join('')}</div>
       ${s.hitos.contrato ? '' : '<p class="small blanco">💎 Las colecciones Premium se abren con tu primer contrato profesional.</p>'}`;
@@ -680,7 +680,7 @@
     const R = P2.listarPartidas().find(r => r.activa) || {};
     return `${htmlInforme(s)}<div class="card"><h2>👤 Cuenta y carreras</h2><p class="small">${conCuenta() ? `Has entrado como <b>${esc(COM.account().email || 'tu cuenta')}</b>.` : 'Juegas sin cuenta. Con una cuenta gratis, tus compras y tus carreras quedan a salvo.'}</p>
         <button class="btn full" data-act="guardarSalir">💾 Guardar y salir</button><button class="btn w full" data-act="carreras">🗂️ Mis carreras</button>
-        <button class="btn w full" data-act="cuenta">👤 ${conCuenta() ? 'Mi cuenta' : 'Crear cuenta o entrar'}</button><button class="btn w full" data-act="histVer">🎬 Ver la introducción</button>${P2.IDIOMAS ? `<button class="btn w full" data-act="idioma">🌐 ${P2.LANG === 'en' ? 'Español' : 'English'}</button>` : ''}<button class="btn w full" data-act="vista" data-v="premium">💎 Premium · Mis compras · Restaurar</button></div>${lab.length && false ? '' : ''}<div class="card"><h2>⚙️ Partida</h2>${kv('Carrera', esc(R.titulo || '—'))}${kv('Ranura', `${(R.n || 1)} de ${P2.ranurasMax()}`)}${kv('Semana', s.semana)}${kv('Patrimonio', eur(P2.patrimonio(s)))}${kv('Guardado', `versión ${s.saveVersion}${R.guardadoEn ? ` · ${esc(haceTxt(R.guardadoEn))}` : ''}`)}
+        <button class="btn w full" data-act="cuenta">👤 ${conCuenta() ? 'Mi cuenta' : 'Crear cuenta o entrar'}</button><button class="btn w full" data-act="histVer">🎬 Ver la introducción</button>${P2.IDIOMAS && P2.IDIOMAS.length > 1 ? `<div class="idiomas" role="group" aria-label="Idioma">${P2.IDIOMAS.map(x => `<button data-act="idioma" data-v="${x.id}" class="${x.id === P2.LANG ? 'sel' : ''}" lang="${x.id}">🌐 ${esc(x.n)}</button>`).join('')}</div>` : ''}<button class="btn w full" data-act="vista" data-v="premium">💎 Premium · Mis compras · Restaurar</button></div>${lab.length && false ? '' : ''}<div class="card"><h2>⚙️ Partida</h2>${kv('Carrera', esc(R.titulo || '—'))}${kv('Ranura', `${(R.n || 1)} de ${P2.ranurasMax()}`)}${kv('Semana', s.semana)}${kv('Patrimonio', eur(P2.patrimonio(s)))}${kv('Guardado', `versión ${s.saveVersion}${R.guardadoEn ? ` · ${esc(haceTxt(R.guardadoEn))}` : ''}`)}
       <div class="sec">Copia de seguridad</div><p class="small">Copia este código para guardar la partida fuera del navegador.</p>
       <textarea id="codigo" readonly>${esc(btoa(unescape(encodeURIComponent(JSON.stringify(s)))))}</textarea>
       <textarea id="importar" placeholder="Pega aquí un código para cargarlo"></textarea>
@@ -783,7 +783,7 @@
   function htmlHistoria(s) {
     const H = P2.miHistoria(s), cel = (ic, v, n) => `<div><span>${ic}</span><b>${v}</b><small>${n}</small></div>`;
     const Su = P2.sueno(s);
-    return `<div class="card suenoCard"><small>⭐ TU GRAN SUEÑO</small>${Su ? `<b>${Su.ic} ${esc(Su.n)}</b><div class="xp"><i style="width:${Math.max(2, Math.round(Su.prog(s) * 100))}%"></i></div><small>${esc(Su.txt(s))}</small>` : '<b>Aún no has elegido tu sueño</b>'}
+    return `${htmlRecords(s)}<div class="card suenoCard"><small>⭐ TU GRAN SUEÑO</small>${Su ? `<b>${Su.ic} ${esc(Su.n)}</b><div class="xp"><i style="width:${Math.max(2, Math.round(Su.prog(s) * 100))}%"></i></div><small>${esc(Su.txt(s))}</small>` : '<b>Aún no has elegido tu sueño</b>'}
       <div class="suenos mini">${P2.SUENOS.map(x => `<button class="sueno ${Su && Su.id === x.id ? 'sel' : ''}" data-act="elegirSueno" data-v="${x.id}">${x.ic} ${esc(x.n)}</button>`).join('')}</div></div>
       <div class="card historia"><h2>🏆 Mi historia</h2><div class="trofeos">
         ${cel('🏆', H.trofeos.length, 'títulos')}${cel('⬆️', H.ascensos, 'ascensos')}${cel('📅', H.temporadas, 'temporadas')}${cel('⚽', H.goles, 'goles')}
@@ -868,6 +868,42 @@
       <button class="btn w full" data-act="metaTienda">🛍️ Algo concreto de la Tienda (toca 🤍)</button><button class="masOps" data-act="metaSel">Cerrar</button></div>`;
   }
   // Próximamente: 2–3 cosas que ayudan a decidir
+  // ---- Retención (P2.10): bienvenida (mientras no estabas + regalo diario), retos de la semana, evento, récords ----
+  function htmlBienvenida(s) {
+    const r = P2.ret(s), o = r.offline && !r.offline.cobrado ? r.offline : null, g = P2.regaloHoy(s);
+    if (!o && !g) { ui.bienvenida = false; return ''; }
+    return `<div class="overlay" role="dialog" aria-label="Bienvenida"><div class="modal bienvenida"><h2>👋 ¡Hola de nuevo!</h2>
+      ${o ? `<div class="bvBloque"><small>💼 MIENTRAS NO ESTABAS · ${nf(o.horas)} h</small><b>Tus negocios ganaron ${esc(eur(o.x))}</b><button class="btn full" data-act="cobrarOffline">Cobrar ${esc(eur(o.x))}</button>${rwBtn(s, 'offlineX2', {}, `Cobrar el doble: ${eur(o.x * 2)}`)}</div>` : ''}
+      ${g ? `<div class="bvBloque"><small>🎁 REGALO DIARIO · DÍA ${g.dia} DE 7</small><div class="racha">${[1, 2, 3, 4, 5, 6, 7].map(d => `<i class="${d < g.dia ? 'ok' : d === g.dia ? 'hoy' : ''}">${d === 7 ? '🌟' : d}</i>`).join('')}</div>
+        <b>${g.ic} ${esc(eur(g.x))}${g.energia ? ` · +${g.energia} de energía` : ''}${g.look ? ' · fondo exclusivo' : ''}</b>${g.perdida ? '<p class="small">Se rompió tu racha: vuelve cada día para llegar al día 7.</p>' : ''}
+        <button class="btn full" data-act="regalo">Recoger</button>${rwBtn(s, 'regaloX2', {}, `Recoger el doble: ${eur(g.x * 2)}`)}</div>` : ''}
+      <button class="masOps" data-act="cerrarBienvenida">Más tarde</button></div></div>`;
+  }
+  function htmlRetosSemana(s) {
+    if (!P2.TIEMPO_REAL) return '';
+    const L = P2.retos(s), E = P2.estadoEvento(s);
+    const fila = x => { const D = P2.RETENCION.RETOS.find(y => y.id === x.id); return `<div class="retoF ${x.hecho ? 'hecho' : ''}"><span>${x.hecho ? '✅' : D.ic} ${esc(D.n(x.meta))}</span><span class="xp"><i style="width:${Math.round(100 * x.prog / x.meta)}%"></i></span></div>`; };
+    return `<div class="card retos"><h3>🎯 Retos de la semana <small>${L.cofre ? '🎁 cofre conseguido' : '🎁 cofre si haces los 3'}</small></h3>${L.lista.map(fila).join('')}</div>
+      ${E ? `<div class="card evento"><h3>${E.E.ic} ${esc(E.E.n)}</h3><p class="small">${E.e.hecho ? `✅ Conseguido: ${esc(E.E.premio)}` : `Juega ${E.E.meta} semanas durante el evento y llévate: ${esc(E.E.premio)}.`}</p>${E.e.hecho ? '' : `<span class="xp"><i style="width:${Math.round(100 * E.e.prog / E.E.meta)}%"></i></span><small>${E.e.prog} de ${E.E.meta}</small>`}</div>` : ''}`;
+  }
+  function htmlRecords(s) {
+    const R = P2.leerRecords(); if (!Object.keys(R).length) return '';
+    const hoy = R['retoDia_' + P2.fechaDia()];
+    return `<div class="card"><h3>🏅 Tus récords</h3>${kv('Mayor patrimonio', eur(R.patrimonio || 0))}${R.patrimonio52 != null ? kv('Patrimonio en la semana 52', eur(R.patrimonio52)) : ''}${R.semanasMillon ? kv('Del barrio al millón', `${R.semanasMillon} semanas`) : ''}${kv('Títulos en una carrera', R.titulos || 0)}${hoy != null ? kv('Reto de hoy (semana 30)', eur(hoy)) : ''}
+      ${puedeCompartir() ? '<button class="btn w full" data-act="compartir">📸 Compartir mi carrera</button>' : ''}</div>`;
+  }
+  // Compartir: en la app y en el prototipo (en los portales web no se enlaza fuera)
+  const puedeCompartir = () => !P2.PORTAL || P2.PORTAL.id === 'app';
+  function tarjetaCompartir(s) {
+    const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const x = c.getContext('2d');
+    const g = x.createLinearGradient(0, 0, 1080, 1350); g.addColorStop(0, '#7cc8ff'); g.addColorStop(1, '#ffb347'); x.fillStyle = g; x.fillRect(0, 0, 1080, 1350);
+    x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '900 72px system-ui, sans-serif'; x.fillText(document.title, 540, 140);
+    x.font = '800 110px system-ui, sans-serif'; x.fillStyle = '#ffd34d'; x.fillText(eur(P2.patrimonio(s)), 540, 420);
+    x.fillStyle = '#fff'; x.font = '700 54px system-ui, sans-serif';
+    const lin = [`${s.nombre} · ${nombreFase(s).replace(/ · .*$/, '')}`, `📅 ${s.semana} · 🏆 ${(s.trofeos || []).length} · 💼 ${s.negocios.length}`];
+    lin.forEach((l, i) => x.fillText(l, 540, 560 + i * 90));
+    return new Promise(res => { const img = new Image(); img.onload = () => { x.drawImage(img, 340, 760, 400, 560); c.toBlob(res, 'image/png'); }; img.onerror = () => c.toBlob(res, 'image/png'); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(P2.avatarSVG(s, null, 'cuerpo')); });
+  }
   function htmlCalendario(s) {
     const l = P2.calendario(s, 3); if (!l.length) return '';
     return `<div class="card cal"><h3>📅 Próximamente</h3>${l.map(x => `<div class="calRow"><span class="cuando">${esc(P2.cuandoTxt(x.sem))}</span><span>${x.ic} ${esc(x.t)}</span></div>`).join('')}</div>`;
@@ -895,7 +931,8 @@
       <h1>${enEquipo ? '¿Qué haces además del partido?' : '¿Qué haces esta semana?'}</h1>
       <div class="ops">${o.top.map((x, i) => tarjetaOp(s, x, i)).join('')}</div>
       ${o.resto.length || o.bloq.length ? `<button class="masOps" data-act="masOps">${ui.masOps ? 'Menos opciones' : `Más opciones (${o.resto.length + o.bloq.length})`}</button>` : ''}${mas}
-      ${htmlCalendario(s)}${htmlExtrasInicio(s)}</div>`;
+      <button class="rapido" data-act="rapido">⏩ Jugar hasta que pase algo</button>
+      ${htmlCalendario(s)}${htmlRetosSemana(s)}${htmlExtrasInicio(s)}</div>`;
   }
   const hayNovedad = s => (s.seccionesNuevas || []).length > 0 || Object.values(avisos(s)).some(Boolean);
 
@@ -948,6 +985,7 @@
       ${v.ops.map(o => `<button class="resp ${o.prin ? 'prin' : ''}" data-act="decidir" data-id="${esc(o.id)}" ${o.bloqueo ? 'disabled' : ''}><b>${esc(o.n)}</b>
         <span class="ls">${o.ventaja ? `<span class="l"><i class="v">✓</i> ${esc(o.ventaja)}</span>` : ''}${o.coste ? `<span class="l"><i class="c">−</i> ${esc(o.coste)}</span>` : ''}${o.riesgo && o.riesgo !== 'Ninguno' && o.riesgo !== '—' ? `<span class="l"><i class="r">⚠</i> ${esc(o.riesgo)}</span>` : ''}</span>
         ${o.ocupaSemana ? '<span class="ocupa">⏳ Ocupa la semana entera</span>' : ''}${o.bloqueo ? `<span class="bl">🔒 ${esc(o.bloqueo)}</span>` : ''}</button>${desgPlegado(o.desglose)}`).join('')}
+      ${s.pendiente.tipo === 'ofertas' && s.consejo && s.consejo.clave === P2.claveOfertas(s) ? `<p class="consejoOk">🤝 Tu agente recomienda <b>${esc(s.consejo.n)}</b>: ${esc(s.consejo.por)}. La decisión es tuya.</p>` : s.pendiente.tipo === 'ofertas' && P2.MONETIZATION.activa && !P2.bloqueoRewarded(s, 'consejo') ? rwBtn(s, 'consejo', {}, 'Pedir consejo a un agente: ¿cuál te conviene?') : ''}
       ${P2.MONETIZATION.activa && (P2.IMPREVISTOS_IDS || []).includes(s.pendiente.id) ? (s.rebaja && s.rebaja.id === s.pendiente.id ? '<p class="small rebajaOk">🏷️ Rebaja activa: si pagas, pagas la mitad.</p>' : P2.bloqueoRewarded(s, 'rebaja') ? '' : rwBtn(s, 'rebaja', {}, 'Ver un vídeo y pagar la mitad')) : ''}</div></div>`;
   }
   // ---- Celebraciones: hitos y novedades ----
@@ -1377,10 +1415,29 @@
   const hayCarreras = () => P2.listarPartidas().some(r => r.existe);
   const conCuenta = () => !!(comercio() && !COM.isGuest());
   const nubeAuto = () => { try { return almacen.getItem('dban_nube_auto') !== '0'; } catch (_) { return true; } };
+  // Modo rápido: juega semanas seguidas con la acción de siempre hasta que pase algo (decisión, momento clave, hito…)
+  function jugarRapido() {
+    if (!S || S.pendiente) return;
+    const d0 = S.p.dinero, n0 = S.p.nivel, sem0 = S.semana; let ult = null;
+    for (let n = 0; n < 8; n++) {
+      const libres = P2.accionesDisponibles(S).filter(x => !x.bloqueo).map(x => x.id), top = opcionesSemana(S).top[0];
+      const previa = (S.ultAcciones || []).slice(-1)[0], a = S.p.energia < 35 && libres.includes('descansar') ? 'descansar' : previa && libres.includes(previa.a) ? previa.a : top && top.id;
+      if (!a || (P2.momentoSemana && P2.momentoSemana(S, a))) break;   // los momentos clave se juegan a mano
+      const a0 = foto(S), v0 = P2.varianteSemana(S, a), R = P2.jugarSemana(S, a); if (!R) break; ult = { R, id: a, a: a0, b: foto(S), v: v0 };
+      if (S.pendiente || (R.hitos || []).length || (R.grandes || []).length || (S.celebraciones || []).length || R.momento) break;
+    }
+    if (!ult) { ui.flash = '⏩ Esta semana hay que decidir a mano.'; render(); return; }
+    ult.R.lineas.unshift(['⏩', `Modo rápido: ${S.semana - sem0} ${S.semana - sem0 === 1 ? 'semana' : 'semanas'} · dinero ${S.p.dinero - d0 >= 0 ? '+' : '−'}${eur(Math.abs(S.p.dinero - d0))} · nivel +${nf(Math.max(0, S.p.nivel - n0))}.`]);
+    ui.res = ult; ui.fiestas = fiestasDe(ult.R.hitos, ult.R.desbloqueos); ui.paso = 'resultado'; ui.masOps = false; guardarYPintar(); window.scrollTo(0, 0);
+  }
   // Recompensa de un anuncio (simulado o del portal): la da el juego, con sus límites de siempre
   function premioRw(token) {
     const r = P2.aceptarRewarded(S, token); if (!r) return;
     ui.rwSesion = (ui.rwSesion || 0) + 1;
+    if (r.tipo === 'offlineX2') { ui.flash = `💼 Cobras el doble: +${eur(r.x)}`; return; }
+    if (r.tipo === 'regaloX2') { ui.flash = `🎁 Regalo doble: +${eur(r.g.x)}${r.g.look ? ' y un fondo exclusivo' : ''}`; return; }
+    if (r.tipo === 'caja') { ui.flash = `🎁 En la caja había: ${r.ic} ${r.n}. ¡Ya es tuyo!`; return; }
+    if (r.tipo === 'consejo') { ui.flash = `🤝 Tu agente te recomienda: ${r.c.n}`; return; }
     if (r.tipo === 'primaDoble') { ui.flash = `💰 Tu patrocinador duplica la prima: +${eur(r.x)}`; return; }
     if (r.tipo === 'rebaja') { ui.flash = '🏷️ Rebaja conseguida: si pagas este imprevisto, pagas la mitad.'; return; }
     if (r.tipo === 'negocioCampana') { ui.flash = '📣 Campaña lista: la semana que viene tu negocio ganará más.'; return; }
@@ -1443,6 +1500,7 @@
     };
     return `<div class="intro carreras"><h1>🗂️ Mis carreras</h1><p>${max} ${max === 1 ? 'ranura' : 'ranuras'}${max < tot ? ` · ${tot - max} más con «+3 carreras»` : ''}. Cada carrera es una vida distinta. Tus compras valen en todas.</p>
       ${pap ? `<div class="card deshacer"><span>🗑️ Has borrado «${esc((pap.meta && pap.meta.titulo) || `Carrera ${pap.i + 1}`)}».</span><button class="btn w mini" data-act="carDeshacer">Deshacer</button></div>` : ''}
+      <div class="card retoDia"><b>🗓️ Reto del día</b><p class="small">La misma partida para todos hoy. Juega 30 semanas y bate tu récord de patrimonio.</p><button class="btn full" data-act="retoDia">Empezar el reto de hoy</button></div>
       <div class="carLista">${L.map(tarjeta).join('')}</div>
       ${htmlNube()}
       <div class="fila2"><button class="btn w" data-act="cuenta">👤 ${conCuenta() ? 'Mi cuenta' : 'Cuenta'}</button>${S ? '<button class="btn w" data-act="carVolver">‹ Volver a la partida</button>' : ''}</div></div>`;
@@ -1754,7 +1812,7 @@
       || (P2.UIX && P2.UIX.vistas[ui.vista] ? s => P2.UIX.vistas[ui.vista](s, HX) : () => '');
     // Anuncio obligatorio simulado: solo en transiciones grandes, nunca durante una decisión ni tras comprar
     if (ui.vista === 'semana' && !ui.inter && !ui.nuevaCompra && !ui.mundo && !ui.mj && !ui.paso && !cele && !ui.cu && !(ui.pm && (ui.pm.sku || ui.pm.paso)) && P2.intersticialAhora(S)) { P2.intersticialMostrado(S); P2.guardar(S); if (P2.PORTAL) P2.PORTAL.interstitial().then(() => { P2.intersticialContinuar(S); P2.guardar(S); }); else ui.inter = true; }
-    const capa = ui.cu ? htmlCuCapa() : ui.pm && (ui.pm.sku || ui.pm.paso) ? htmlPmCapa(S) : ui.rw ? htmlRw(S) : ui.iap ? htmlIapModal(S) : ui.nuevaCompra ? htmlNuevaCompra() : ui.inter ? htmlInter(S) : P2.monEstado(S).deseoAviso && !ui.nuevaCompra ? htmlDeseoAviso(S) : '';
+    const capa = ui.cu ? htmlCuCapa() : ui.pm && (ui.pm.sku || ui.pm.paso) ? htmlPmCapa(S) : ui.rw ? htmlRw(S) : ui.iap ? htmlIapModal(S) : ui.nuevaCompra ? htmlNuevaCompra() : ui.inter ? htmlInter(S) : P2.monEstado(S).deseoAviso && !ui.nuevaCompra ? htmlDeseoAviso(S) : ui.bienvenida && ui.vista === 'semana' && !cele && !ui.paso && !ui.mj && !S.pendiente ? htmlBienvenida(S) : '';
     const mundo = (ui.mundo ? htmlMundo(S) : '') + (ui.cargandoAnuncio ? '<div class="overlay"><div class="modal"><h2>📺</h2><p>Cargando anuncio…</p></div></div>' : '');
     if (P2.PORTAL) { P2.PORTAL.gameplay(!ui.cargandoAnuncio); if (cele && !cele.__feliz && /contrato|titulo|capitulo|ascenso/.test(cele.tipo || '')) { cele.__feliz = true; P2.PORTAL.feliz(); } }
     $('main').innerHTML = cele ? htmlCele(S, cele) : (ui.flash ? `<div class="flash">${esc(ui.flash)}</div>` : '') + V(S) + capa + mundo;
@@ -1810,7 +1868,7 @@
         ui.deporte = X.id; ui.esp = null; render(); break; }
       case 'especialidad': if ($('nombre')) ui.nombre = $('nombre').value; ui.esp = b.dataset.v; render(); break;
       case 'empezar': { const n = ($('nombre').value || '').trim().slice(0, 20) || 'Alex'; const dep = ui.deporte && P2.deporteDisponible(ui.deporte) ? ui.deporte : 'futbol';
-        S = P2.nuevaPartida({ nombre: n, look: ui.look, deporte: dep, especialidad: ui.esp, sueno: ui.sueno || 'primera', introVista: true }); ui.vista = 'semana'; ui.nuevaEn = null; guardarYPintar(); nubeAutoSubir(); window.scrollTo(0, 0); break; }
+        S = P2.nuevaPartida({ nombre: n, look: ui.look, deporte: dep, especialidad: ui.esp, sueno: ui.sueno || 'primera', introVista: true, seed: ui.retoDia ? P2.semillaDia() : undefined }); if (ui.retoDia) { S.retoDia = { fecha: P2.fechaDia() }; ui.retoDia = false; } ui.vista = 'semana'; ui.nuevaEn = null; guardarYPintar(); nubeAutoSubir(); window.scrollTo(0, 0); break; }
       case 'histSig': if (ui.historia != null && ui.historia < HISTORIA.length - 1) { ui.historia++; render(); } break;
       case 'histSaltar': clearTimeout(histTimer); ui.historia = null; ui.histVer = false; ui.histHecha = true; render(); window.scrollTo(0, 0); break;
       case 'histVer': ui.historia = 0; ui.histVer = true; render(); window.scrollTo(0, 0); break;
@@ -1822,7 +1880,14 @@
         if (S) { if (P2.ponerLook(S, b.dataset.c, b.dataset.v)) guardarYPintar(); }
         else { const it = P2.itemLook(b.dataset.c, b.dataset.v); if (it && !it.req) { ui.look = Object.assign({}, ui.look, { [b.dataset.c]: b.dataset.v }); render(); } }
         break;
-      case 'idioma': { const l = P2.LANG === 'en' ? 'es' : 'en'; try { localStorage.setItem('dban_lang', l); } catch (_) { /* */ } if (S) P2.guardar(S); location.reload(); break; }   // portales: inglés ⇄ castellano
+      case 'idioma': { const l = b.dataset.v; if (!l || l === P2.LANG) break; try { localStorage.setItem('dban_lang', l); } catch (_) { /* */ } if (S) P2.guardar(S); location.reload(); break; }   // portales: inglés ⇄ castellano
+      case 'cobrarOffline': { const x = P2.cobrarOffline(S, false); if (x) ui.flash = `💼 Cobras ${eur(x)}`; guardarYPintar(); break; }
+      case 'regalo': { const g = P2.reclamarRegalo(S, false); if (g) ui.flash = `🎁 Día ${g.dia}: +${eur(g.x)}${g.energia ? ` y +${g.energia} de energía` : ''}${g.look ? ' y un fondo exclusivo (en tu personaje)' : ''}`; guardarYPintar(); break; }
+      case 'cerrarBienvenida': ui.bienvenida = false; render(); break;
+      case 'rapido': jugarRapido(); break;
+      case 'compartir': tarjetaCompartir(S).then(bl => { try { const f = new File([bl], 'mi-carrera.png', { type: 'image/png' }); if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: document.title }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'mi-carrera.png'; a.click(); } } catch (_) { /* */ } }); break;
+      case 'retoDia': { const L = P2.listarPartidas(), r = L.find(x => !x.existe && !x.bloqueada && !x.rota); if (!r) { ui.flash = '⚠️ Libera una ranura en «Mis carreras» para jugar el reto del día.'; render(); break; }
+        if (S) P2.guardar(S); if (!P2.usarRanura(r.i)) break; S = null; resetUiPartida(); ui.pant = null; ui.nuevaEn = r.i; ui.look = Object.assign({}, P2.LOOK_INICIAL); ui.nombre = 'Alex'; ui.historia = null; ui.histHecha = true; ui.retoDia = true; render(); window.scrollTo(0, 0); break; }
       case 'renombrarYo': { const n = (($('nombreP') || {}).value || '').trim().slice(0, 20); if (S && n) { S.nombre = n; ui.flash = `✅ Ahora te llamas ${n}.`; guardarYPintar(); } break; }
       case 'lookAzar': if ($('nombre')) ui.nombre = $('nombre').value; if (S) { S.look = P2.validarLook(P2.lookAzar()); guardarYPintar(); } else { ui.look = P2.validarLook(P2.lookAzar()); render(); } break;
       case 'elegir': S.eleccion = id; guardarYPintar(); break;
@@ -1977,6 +2042,8 @@
       S = P2.nuevaPartida({ nombre: 'Alex', look: ui.look, sueno: 'primera', introVista: true }); ui.historia = null; ui.histHecha = true;
       ui.flash = '👋 Toca tu cara (arriba a la izquierda) para cambiar tu nombre y tu aspecto.'; P2.guardar(S);
     }
+    P2.TIEMPO_REAL = true;   // retos de la semana real, eventos, regalo diario (las simulaciones no lo usan)
+    if (S) { const o = P2.revisarOffline(S); if (o || (P2.regaloHoy(S) && S.semana > 1)) ui.bienvenida = true; P2.guardar(S); }   // partida recién creada: directo a jugar
     document.addEventListener('click', alPulsar);
     // Telemetría: cuántas veces se abre «¿Por qué ha pasado esto?» y respuestas escritas del informe
     document.addEventListener('toggle', e => { const d = e.target; if (S && d.matches && d.matches('details.por') && d.open && /Por qué|Cómo se/.test(d.textContent)) { P2.tele(S, 'porque', {}); P2.guardar(S); } }, true);
@@ -1997,7 +2064,8 @@
     // Revalida las compras con la cuenta al arrancar (offline: se usa la caché)
     if (comercio() && !COM.isGuest()) COM.sync().then(() => COM.loadProfile().catch(() => null)).then(() => { limpiarLook(S); if (S) P2.guardar(S); render(); }).catch(() => {});
     // Al salir de la app (cambiar de pestaña, bloquear el móvil): se guarda y, con cuenta, copia en la nube
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && S) { P2.guardar(S); nubeAutoSubir(); } });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && S) { P2.marcarVisita(S); P2.guardar(S); nubeAutoSubir(); }
+      else if (document.visibilityState === 'visible' && S) { const o = P2.revisarOffline(S); if (o || P2.regaloHoy(S)) { ui.bienvenida = true; render(); } } });
   }
 
   // Ganchos de depuración (como window.__P1)

@@ -423,7 +423,7 @@ function enClub(oferta = 'puerto', seed = 5) {
   check('Nunca altera las pruebas: no hay anuncio de energía antes de una prueba', P2.bloqueoRewarded(e2, 'energia') === 'No antes de las pruebas');
   const e3 = P2.nuevaPartida({ seed: 203 }); e3.p.energia = 20; e3.p.dinero = 5000; P2.encolar(e3, { tipo: 'suceso', id: 'masHoras' });
   check('Nunca durante una decisión: con una decisión pendiente no hay ningún anuncio (no se repite ni se cambia)', Object.keys(P2.REWARDED).every(k => P2.pedirRewarded(e3, k, { id: 'bici' }) === null));
-  check('Los anuncios nunca deshacen decisiones: solo dan cupón, oferta, energía, cosmético, una vida, prima doble, rebaja de un imprevisto o campaña del negocio', Object.keys(P2.REWARDED).join() === 'cupon,oferta,energia,temporada,vida,primaDoble,rebaja,negocioCampana,empresaBonus' && !RWC.empresaBonus.activo);
+  check('Los anuncios nunca deshacen decisiones: solo dan cupón, oferta, energía, cosmético, una vida, prima doble, rebaja de un imprevisto, campaña del negocio, cobro ×2, regalo ×2, caja sorpresa o un consejo', Object.keys(P2.REWARDED).join() === 'cupon,oferta,energia,temporada,vida,primaDoble,rebaja,negocioCampana,offlineX2,regaloX2,caja,consejo,empresaBonus' && !RWC.empresaBonus.activo);
   {   // P2.9: los vídeos nuevos tienen límite y no deciden por ti
     const s = P2.nuevaPartida({ seed: 90 }); s.semana = 20; s.p.dinero = 500; s.pendiente = { tipo: 'suceso', id: 'dentista' };
     const t = P2.pedirRewarded(s, 'rebaja', {}); P2.aceptarRewarded(s, t.token);
@@ -955,6 +955,42 @@ let informe;
   check('P2.8: una partida anterior carga con todo lo nuevo (vivienda con tus padres, sin ahorro, agente Sonia)', m && m.vivienda === 'padres' && Array.isArray(m.extractos) && P2.agenteDe(m).id === 'sonia' && P2.valorAhorro(m) === 0 && !!P2.jugarSemana(m, 'descansar'));
 }
 
+// ---------- P2.10: retención (reloj real simulado con fechas fijas) ----------
+{
+  const R0 = () => ({ lineas: [], porque: [], ingresos: [], hitos: [] });
+  const H = 3600000, D = 24 * H, T0 = new Date(2026, 11, 3, 12).getTime();   // 3 de diciembre (evento de Navidad activo)
+  const s = P2.jugarPartida('equilibrada', 101, 60, { estado: true, seguir: true }).s; s.pendiente = null; s.cola = [];
+  const hora = P2.ingresoHora(s);
+  P2.ret(s).visitaMs = T0 - 5 * H; const o = P2.revisarOffline(s, T0);
+  check('P2.10: al volver, tus negocios han ganado lo de las horas que no estabas', s.negocios.length > 0 && o && o.x === Math.round(hora * 5) && o.horas === 5, JSON.stringify(o));
+  const d0 = s.p.dinero; P2.cobrarOffline(s, true);
+  check('P2.10: cobrar ×2 (vídeo) da el doble y solo una vez', s.p.dinero === d0 + 2 * o.x && P2.cobrarOffline(s, false) === 0);
+  P2.ret(s).visitaMs = T0 - 50 * H; const o2 = P2.revisarOffline(s, T0);
+  check('P2.10: lo ganado fuera tiene tope (8 horas)', o2 && o2.horas === 8);
+  P2.cobrarOffline(s, false);
+  const s2 = P2.nuevaPartida({ seed: 102 }); const g1 = P2.reclamarRegalo(s2, false, T0), g2 = P2.reclamarRegalo(s2, false, T0 + D), rep = P2.reclamarRegalo(s2, false, T0 + D), g3 = P2.reclamarRegalo(s2, false, T0 + 3 * D);
+  check('P2.10: regalo diario con racha (día 1, día 2…), uno al día; si fallas un día, vuelve al 1', g1.dia === 1 && g2.dia === 2 && rep === null && g3.dia === 1 && g3.perdida);
+  for (let k = 0; k < 7; k++) P2.reclamarRegalo(s2, false, T0 + (10 + k) * D);
+  check('P2.10: el día 7 de racha desbloquea un fondo exclusivo', (s2.lookDesbloqueos || []).includes('fondo:constancia') && P2.ret(s2).racha === 7);
+  const L = P2.retos(s, T0);
+  check('P2.10: 3 retos de la semana distintos, que cambian cada lunes', L.lista.length === 3 && new Set(L.lista.map(x => x.id)).size === 3 && P2.retos(s, T0 + 7 * D).semana !== L.semana);
+  const d1 = s.p.dinero, R = R0(); for (const x of P2.retos(s, T0).lista) P2.sumarReto(s, x.id, x.meta, R);
+  check('P2.10: completar los 3 retos da su premio y un cofre', P2.retos(s, T0).cofre && s.p.dinero > d1 && R.lineas.some(l => /Cofre/.test(l[1])));
+  check('P2.10: eventos por fechas (Navidad el 3 de diciembre; nada en abril)', (P2.eventoActivo(T0) || {}).id === 'navidad' && P2.eventoActivo(new Date(2026, 3, 10).getTime()) === null);
+  P2.TIEMPO_REAL = true; const real = Date.now; Date.now = () => T0;
+  const s3 = P2.nuevaPartida({ seed: 103 }); for (let k = 0; k < 8; k++) { s3.pendiente = null; s3.cola = []; P2.jugarSemana(s3, 'descansar'); }
+  Date.now = real; P2.TIEMPO_REAL = false;
+  check('P2.10: jugando 8 semanas en Navidad se consigue el gorro y el fondo nevado', (s3.lookDesbloqueos || []).includes('cabeza:gorroNavidad') && (s3.lookDesbloqueos || []).includes('fondo:navidad'));
+  const s4 = P2.nuevaPartida({ seed: 104 }); const dc = s4.p.dinero, gc = s4.acum.compras || 0, P = P2.cajaSorpresa(s4);
+  check('P2.10: la caja sorpresa regala una prenda que no tenías (sin cobrarte)', P && P2.posee(s4, P.id) && s4.p.dinero === dc && (s4.acum.compras || 0) === gc);
+  const s5 = P2.nuevaPartida({ seed: 105 }); s5.pendiente = { tipo: 'ofertas', origen: 'pruebas', ofertas: ['puerto', 'atleticoFilial'], score: 70 };
+  const c = P2.consejoAgente(s5);
+  check('P2.10: el consejo del agente recomienda una de tus ofertas y explica por qué (no elige por ti)', c && ['puerto', 'atleticoFilial'].includes(c.id) && c.por && s5.pendiente.tipo === 'ofertas');
+  check('P2.10: las simulaciones (bots) no usan el reloj real', P2.TIEMPO_REAL === false);
+}
+
+// La bienvenida (regalo del día / lo ganado mientras no jugabas) sale al volver: es lo esperado; la cerramos para seguir
+const cerrarBienvenida = async pg => { await pg.evaluate(() => { if (__P2.ui.bienvenida) { __P2.ui.bienvenida = false; __P2.render(); } }); };
 (async () => {
   if (process.argv.includes('--rapido')) return fin();
   require('child_process').execSync('node ' + path.join(__dirname, '..', 'p2', 'build.cjs'));
@@ -1014,7 +1050,7 @@ let informe;
   check('UI: un toque en la opción juega la semana', await page.evaluate(s0 => __P2.S.semana === s0 + 1 && __P2.S.cont.entrenar === 1, s0));
   check('UI: después sale la pantalla de resultado con los números que cambian', await page.locator('.res h2').isVisible() && (await page.textContent('.cambios')).includes('Nivel'));
   const antes = await page.evaluate(() => ({ d: __P2.S.p.dinero, s: __P2.S.semana, n: __P2.S.p.nivel }));
-  await page.reload();
+  await page.reload(); await cerrarBienvenida(page);
   const despues = await page.evaluate(() => ({ d: __P2.S.p.dinero, s: __P2.S.semana, n: __P2.S.p.nivel }));
   check('UI: recargar no duplica nada (dinero, semana y nivel iguales)', JSON.stringify(antes) === JSON.stringify(despues), JSON.stringify([antes, despues]));
   check('UI: tras recargar vuelves a tu semana (o a la situación pendiente: el reto de la plaza)', await page.locator('.op').count() >= 3 || (await page.locator('.sit').isVisible() && (await page.textContent('.sit')).includes('3 contra 3')));
@@ -1057,7 +1093,7 @@ let informe;
   await page.tap('[data-act="aportar"]');
   const c2 = await page.evaluate(() => ({ d: __P2.S.p.dinero, c: __P2.S.negocios[0].caja }));
   check('UI: poner dinero en la caja es explícito (sale de tu cuenta)', c2.c === c1.c + 500 && c2.d === c1.d - 500);
-  await page.reload();
+  await page.reload(); await cerrarBienvenida(page);
   const c3 = await page.evaluate(() => ({ d: __P2.S.p.dinero, c: __P2.S.negocios[0].caja }));
   check('UI: recargar no duplica dinero ni caja', JSON.stringify(c2) === JSON.stringify(c3));
   const malas = [];
@@ -1120,7 +1156,7 @@ let informe;
   check('UI: la moto aparece en «Mis cosas» (pestaña de la Tienda) como vehículo', (await page.textContent('.cosas')).includes('Moto') && motoTuya);
   check('UI: la Tienda tiene tres pestañas (Tienda, Mis cosas, Premium)', await page.locator('.tiendaTabs button').count() === 3);
   await page.click('[data-act="tiendaTab"][data-v="tienda"]', { force: true });
-  await page.reload();
+  await page.reload(); await cerrarBienvenida(page);
   check('UI: recargar conserva la compra y no la duplica', await page.evaluate(dm => __P2.S.p.dinero === dm - 1900 && __P2.S.inventario.filter(x => x.id === 'moto').length === 1, dm));
   await ir(page, 'patrimonio');
   check('UI: el patrimonio incluye la moto (1.140 €)', (await page.textContent('.patri')).includes('1140'));

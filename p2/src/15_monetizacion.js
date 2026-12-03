@@ -33,7 +33,12 @@
       // P2.9 · más vídeos opcionales, todos con límite y con alternativa sin vídeo
       primaDoble: { activo: true, cadaSemanas: 3, maximo: 300 },            // tras ganar un partido con prima: tu patrocinador la duplica
       rebaja: { activo: true, cadaSemanas: 8, pct: 0.5 },                   // en un imprevisto: pagas la mitad
-      negocioCampana: { activo: true, cadaSemanas: 4, pct: 0.25, maximo: 400 },   // campaña para tu negocio: +25 % del beneficio de la semana   // futuro: cobrar ingresos offline con bonus. Aún no hay ingresos offline
+      negocioCampana: { activo: true, cadaSemanas: 4, pct: 0.25, maximo: 400 },   // campaña para tu negocio: +25 % del beneficio de la semana
+      // P2.10 · retención
+      offlineX2: { activo: true },              // al volver: cobrar ×2 lo que tus negocios ganaron mientras no estabas
+      regaloX2: { activo: true },               // regalo diario ×2
+      caja: { activo: true, cadaSemanas: 6 },   // caja sorpresa: una prenda o accesorio de la Tienda
+      consejo: { activo: true },                // en las ofertas de club: qué te conviene a largo plazo (no decide por ti)   // futuro: cobrar ingresos offline con bonus. Aún no hay ingresos offline
     },
     iap: { maxPorSesion: 2, semanasEntre: 4, entregarCosmeticos: false, minutosFounder: 25, momentoValido: 3 },
     interstitial: { activo: true, minutosEntre: 12, momentos: ['finTemporada', 'finCapitulo'] },
@@ -49,6 +54,10 @@
     primaDoble: { ic: '💰', n: 'Prima doble', d: c => `Tu patrocinador duplica la prima de tu victoria (máximo ${eur(c.maximo)})` },
     rebaja: { ic: '🏷️', n: 'Rebaja', d: () => 'Pagas la mitad de este imprevisto' },
     negocioCampana: { ic: '📣', n: 'Campaña para tu negocio', d: c => `+${Math.round(c.pct * 100)} % del beneficio de tu negocio la próxima semana (máximo ${eur(c.maximo)})` },
+    offlineX2: { ic: '💼', n: 'Cobrar ×2', d: () => 'El doble de lo que ganaron tus negocios mientras no estabas' },
+    regaloX2: { ic: '🎁', n: 'Regalo ×2', d: () => 'El doble del regalo de hoy' },
+    caja: { ic: '🎁', n: 'Caja sorpresa', d: () => 'Una prenda o un accesorio de la Tienda, gratis' },
+    consejo: { ic: '🤝', n: 'Consejo del agente', d: () => 'Qué oferta te conviene más a largo plazo' },
     empresaBonus: { ic: '💼', n: 'Bonus de empresa', d: c => `Cobrar ×${c.mult} lo generado fuera de la partida (futuro)` },
   };
 
@@ -145,11 +154,15 @@
 
   // ---------- Anuncios con recompensa (simulados) ----------
   // Devuelve null si se puede, o el motivo si no
+  const claveOfertas = s => (s.pendiente && s.pendiente.tipo === 'ofertas' ? `${s.semana}|${s.pendiente.origen}|${s.pendiente.ofertas.join(',')}` : '');
   function bloqueoRewarded(s, tipo, data = {}) {
     if (!activa()) return 'Desactivado';
     const C = MONETIZATION.rewarded[tipo]; if (!C || !C.activo) return 'Desactivado';
     if (tipo === 'rebaja') { if (!(s.pendiente && s.pendiente.tipo === 'suceso' && (P2.IMPREVISTOS_IDS || []).includes(s.pendiente.id))) return 'Solo en un imprevisto'; if (s.rebaja && s.rebaja.id === s.pendiente.id) return 'Ya tienes la rebaja'; }
-    else if (s.pendiente) return 'Antes, decide lo pendiente en «Jugar»';   // nunca durante una decisión (ni para cambiarla)
+    else if (tipo === 'consejo') { if (!(s.pendiente && s.pendiente.tipo === 'ofertas' && s.pendiente.ofertas.filter(id => P2.OFERTAS[id]).length >= 2)) return 'Solo al elegir club'; if (s.consejo && s.consejo.clave === claveOfertas(s)) return 'Ya tienes el consejo'; }
+    else if (s.pendiente) return 'Antes, decide lo pendiente en «Jugar»';
+    if (tipo === 'offlineX2') { const o = P2.ret && P2.ret(s).offline; if (!o || o.cobrado) return 'No hay nada que cobrar'; }
+    if (tipo === 'regaloX2' && !(P2.regaloHoy && P2.regaloHoy(s))) return 'Ya has recogido el regalo de hoy';   // nunca durante una decisión (ni para cambiarla)
     const u = M(s).ultimo[tipo];
     if (C.cadaSemanas && u != null && s.semana - u < C.cadaSemanas) return `Otra vez en ${C.cadaSemanas - (s.semana - u)} ${C.cadaSemanas - (s.semana - u) === 1 ? 'semana' : 'semanas'}`;
     if (tipo === 'cupon') {
@@ -167,6 +180,7 @@
     }
     if (tipo === 'temporada') { const t = M(s).temporadaPremio; if (!t || t.extra) return 'No disponible'; }
     if (tipo === 'primaDoble') { const u = s.ultimaPrima; if (!u || u.semana !== s.semana - 1 || u.doblada || !(u.x > 0)) return 'Solo justo después de ganar con prima'; }
+    if (tipo === 'caja' && !P2.PRODUCTOS.some(P => P.look && !P.consumible && !P.proximamente && P.precio > 0 && P.precio <= 400 && !P2.posee(s, P.id) && !P2.bloqueoProducto(s, P, true))) return 'Ya lo tienes todo';
     if (tipo === 'negocioCampana') { if (!s.negocios.length) return 'Necesitas un negocio'; if (M(s).campana === s.semana) return 'Ya tienes la campaña'; }
     if (tipo === 'vida' && P2.vidas(s).n >= P2.VIDAS.max) return 'Ya tienes todas las vidas';
     if (tipo === 'vida' && C.porTemporada && P2.vidasAnuncioTemporada(s) >= C.porTemporada) return 'Ya no hay más vidas por anuncio esta temporada';
@@ -200,6 +214,10 @@
     if (p.tipo === 'vida') { const v = P2.vidas(s); v.n = Math.min(P2.VIDAS.max, v.n + 1); P2.anotarVidaAnuncio(s); r = { tipo: 'vida', vidas: v.n }; }
     if (p.tipo === 'primaDoble') { const x = Math.min(C.maximo, s.ultimaPrima.x); s.ultimaPrima.doblada = true; s.p.dinero += x; s.acum.patrocinio += x; r = { tipo: 'primaDoble', x }; }
     if (p.tipo === 'rebaja') { s.rebaja = { id: s.pendiente.id, semana: s.semana }; r = { tipo: 'rebaja' }; }
+    if (p.tipo === 'offlineX2') r = { tipo: 'offlineX2', x: P2.cobrarOffline(s, true) };
+    if (p.tipo === 'regaloX2') { const g = P2.reclamarRegalo(s, true); r = g && { tipo: 'regaloX2', g }; }
+    if (p.tipo === 'caja') { const P = P2.cajaSorpresa(s); r = P && { tipo: 'caja', id: P.id, n: P.n, ic: P.ic }; }
+    if (p.tipo === 'consejo') { const c = P2.consejoAgente(s); if (c) { s.consejo = Object.assign({ clave: claveOfertas(s) }, c); r = { tipo: 'consejo', c }; } }
     if (p.tipo === 'negocioCampana') { M(s).campana = s.semana; r = { tipo: 'negocioCampana' }; }
     if (p.tipo === 'temporada') { m.temporadaPremio.extra = true; s.lookDesbloqueos = Array.from(new Set((s.lookDesbloqueos || []).concat('gafas:temporada'))); r = { tipo: 'temporada', look: 'gafas:temporada' }; }
     if (!r) return null;
@@ -270,7 +288,7 @@
   function intersticialMostrado(s) { const m = M(s), k = m.intersticialPend; if (!k) return; m.intersticialPend = null; m.intersticialMs = (s.tele && s.tele.msActivo) || 0; teleMon(s, 'interstitial_shown', { momento: k }); }
   function intersticialContinuar(s) { teleMon(s, 'interstitial_continue', {}); }
 
-  Object.assign(P2, { MONETIZATION, REWARDED, IAP_PRODUCTS, DEPORTES_FUTUROS, nuevoMon, asignarVariante, iapEnVariante, teleMon, vistoMon,
+  Object.assign(P2, { claveOfertas, MONETIZATION, REWARDED, IAP_PRODUCTS, DEPORTES_FUTUROS, nuevoMon, asignarVariante, iapEnVariante, teleMon, vistoMon,
     descuentoCupon, cuponVigente, ofertaVigente, precioConDescuento, usarDescuento, candidatosOferta,
     bloqueoRewarded, pedirRewarded, cancelarRewarded, aceptarRewarded, ofrecidoRewarded, bonusOffline,
     momentoNegativo, momentoMon, ofertaIapAhora, marcarIapMostrado, iapMostrado, iapClic, iapIntencion,

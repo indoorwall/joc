@@ -1,0 +1,21 @@
+{
+  "name": "del-barrio-movil",
+  "private": true,
+  "version": "1.0.0",
+  "description": "App de móvil (Google Play y App Store) del juego, con Capacitor: anuncios de AdMob y compras con RevenueCat",
+  "scripts": {
+    "web": "node ../../p2/build-portal.cjs --plataforma=app && node copiar-web.cjs",
+    "android": "npm run web && npx cap sync android && npx cap open android",
+    "ios": "npm run web && npx cap sync ios && npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/ios": "^9.0.0",
+    "@capacitor-community/admob": "9.0.0",
+    "@revenuecat/purchases-capacitor": "latest"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.0.0"
+  }
+}

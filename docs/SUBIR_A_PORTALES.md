@@ -1,10 +1,10 @@
-# Subir «From the Block to the Boardroom» a los portales
+# Publicar «From the Block to the Boardroom» en cada plataforma
 
 Los paquetes salen de `node p2/build-portal.cjs --todas` y quedan en `dist/portales/`.
 
-**Idiomas:** cada paquete lleva **inglés y castellano**. Empieza en castellano si el navegador está en español y en
-inglés en los demás casos. En Ajustes hay un botón para cambiar de idioma; la partida se conserva y la elección se
-recuerda.
+**Idiomas:** cada paquete lleva 7: inglés, castellano, portugués (Brasil), francés, alemán, turco e indonesio.
+Empieza en el idioma del jugador (en YouTube, el de YouTube; si no está, en inglés). En Ajustes hay un botón por idioma;
+al cambiar, la partida se conserva y la elección se recuerda.
 
 **Vídeos con recompensa (siempre opcionales y con límite):**
 | Vídeo | Recompensa | Límite |
@@ -17,16 +17,26 @@ recuerda.
 | **Prima doble** | Tu patrocinador duplica la prima de una victoria (máx. 300 €) | 1 cada 3 semanas |
 | **Rebaja** | Pagas la mitad de un imprevisto | 1 cada 8 semanas |
 | **Campaña del negocio** | +25 % del beneficio de la semana (máx. 400 €) | 1 cada 4 semanas |
+| **×2 lo ganado fuera** | Duplica lo que ganaste mientras no jugabas (máx. 8 h) | 1 por vuelta |
+| **×2 regalo del día** | Duplica el regalo diario | 1 al día |
+| **Caja sorpresa** | Una prenda de la Tienda gratis | 1 cada 6 semanas |
+| **Consejo del agente** | Te dice qué oferta te conviene más y por qué | Con ofertas sobre la mesa |
 
 Además, como mucho 6 vídeos por sesión, nunca en mitad de una decisión (salvo la rebaja, que es para esa factura) y
 siempre con alternativa sin vídeo.
 
-| Plataforma | Paquete | Cómo ganas | Exclusividad |
-|---|---|---|---|
-| **CrazyGames** | `crazygames.zip` | Su parte de los anuncios (vídeos con recompensa e intersticiales) | No lo dicen sus páginas de requisitos (revísalo en el contrato) |
-| **GameDistribution** | `gamedistribution.zip` (necesita tu *Game ID*) | Anuncios; reparten el juego a cientos de webs | No lo dicen sus páginas (revísalo en el contrato) |
-| **itch.io** | `itch.zip` | Donaciones («paga lo que quieras») | No |
-| ~~Poki~~ | — | 50 % de los ingresos | **Sí, exclusividad web** → incompatible con publicar en los otros |
+| Plataforma | Paquete | Cómo ganas | Coste | Exclusividad |
+|---|---|---|---|---|
+| **CrazyGames** | `crazygames.zip` | Su parte de los anuncios | Gratis | No lo dicen sus páginas de requisitos (revísalo en el contrato) |
+| **GameDistribution** | `gamedistribution.zip` (necesita tu *Game ID*) | Anuncios en cientos de webs | Gratis | No lo dicen sus páginas (revísalo en el contrato) |
+| **YouTube Playables** | `youtube.zip` | Anuncios de YouTube | Gratis; hay que pedir acceso | Revísalo en sus condiciones |
+| **Google Play / App Store** | `apps/movil/` (usa `app`) | AdMob + compras de Google/Apple (RevenueCat) | 25 $ una vez / 99 $ al año | No |
+| **Steam** | `apps/escritorio/` (usa `steam`) | Venta del juego (sin anuncios) | 100 $ por juego (Steam Direct) | No |
+| **itch.io** | `itch.zip` | Donaciones | Gratis | No |
+| ~~Poki~~ | — | 50 % de los ingresos | — | **Sí, exclusividad web** → incompatible con publicar en los otros |
+
+**Orden recomendado:** CrazyGames → GameDistribution → YouTube Playables (mientras esperas el acceso) → app de
+Android → iPhone → Steam (cuando tengas datos de que gusta).
 
 Portadas, vídeos y textos: `p2/portal/fichas/` (portadas 1920×1080, 800×1200 y 800×800; portada de itch 630×500; vídeos de
 muestra; `FICHA_EN.md` con título, descripción, controles y etiquetas).
@@ -56,8 +66,8 @@ Lo que el juego ya cumple:
   naturales, como mucho 1 cada 3 minutos.
 - Funciona con bloqueador de anuncios.
 - Sin enlaces externos, pagos ni cuentas.
-- Inglés obligatorio (y castellano incluido).
-- Ocupa menos de 1 MB.
+- Inglés obligatorio, y 6 idiomas más.
+- Descarga unos 1,1 MB: la página y un solo idioma.
 
 ## 2. GameDistribution
 **Cuenta:** https://developer.gamedistribution.com → regístrate y rellena los datos de pago (cobro desde 50 €,
@@ -78,6 +88,26 @@ según su FAQ).
 4. Precio: **$0 or donate** (en HTML solo se aceptan donaciones).
 5. Portada: `itch_cover_630x500.png`. Capturas: 3–5 de `p2/portal/fichas/capturas/`.
 6. Visibilidad: *Public*.
+
+## 4. YouTube Playables
+Es un programa con acceso limitado: primero hay que **pedir entrar** con el formulario de interés de YouTube
+Playables (enlazado desde https://developers.google.com/youtube/gaming/playables). Cuando te acepten:
+1. Sube `dist/portales/youtube.zip` en su panel de *Playables*.
+2. El juego ya usa su SDK: avisa del primer fotograma y de cuándo se puede jugar, guarda la partida en su nube,
+   coge el idioma de YouTube, se pausa cuando YouTube lo pide y usa sus vídeos con recompensa e intersticiales.
+3. Ellos revisan el juego antes de publicarlo. No he podido probarlo en YouTube: está probado con su SDK simulado.
+
+## 5. App para Google Play y App Store
+Guía paso a paso en [`apps/movil/LEEME.md`](../apps/movil/LEEME.md). En resumen:
+- Cuentas: Google Play Console (25 $), Apple Developer (99 $/año, hace falta un Mac), AdMob y RevenueCat.
+- Lo pagado va por Google y Apple (en las apps no se puede usar Stripe para contenido digital).
+- Mientras no digas «ACTIVAR PRODUCCIÓN», solo se configuran anuncios de prueba y compras de prueba (*sandbox*).
+
+## 6. Steam
+Guía en [`apps/escritorio/LEEME.md`](../apps/escritorio/LEEME.md). En resumen:
+- Steam Direct: 100 $ por juego (se recuperan a partir de 1.000 $ de ventas).
+- Steam no permite juegos que vivan de anuncios. Por eso la versión de Steam es **de pago (4,99–6,99 €), sin
+  anuncios y con todo desbloqueado**, con logros de Steam (`apps/escritorio/logros.txt`).
 
 ---
 

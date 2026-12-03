@@ -1,4 +1,4 @@
-# Del barrio al negocio · P2.7 (6 deportes, 5 expansiones y Prestige)
+# Del barrio al negocio · P2.10 (6 deportes, 5 expansiones, Prestige, 7 idiomas y 6 plataformas)
 
 Juego de gestión por decisiones, vertical para iPhone. **Empiezas como deportista → construyes tu carrera →
 ganas dinero → inviertes → creas tu primera empresa → se abre tu imperio.** No hay partidos jugables:
@@ -8,28 +8,46 @@ los partidos se simulan; tú decides qué haces cada semana y cómo respondes a 
 - Duración prevista del capítulo: unas 35–40 semanas de juego (estimación: 20–30 minutos; no lo he cronometrado con personas).
 - Sin anuncios, compras, cuentas, servidor ni IA externa. Clubes, marcas y lugares ficticios; importes de juego.
 
-## Inglés y portales (CrazyGames, GameDistribution, itch.io)
+## P2.10: plataformas, 7 idiomas y retención
 
-- **Montar:** `node p2/build-portal.cjs --todas` deja en `dist/portales/` un paquete por portal, con su `.zip`.
-  Cada paquete lleva **inglés y castellano**: empieza en el idioma del navegador y se cambia en Ajustes.
-  Para GameDistribution: `--gd-id=TU_ID`. Una sola lengua: `--lengua=en` o `--lengua=es`.
-- **Cómo subirlas:** [`docs/SUBIR_A_PORTALES.md`](../docs/SUBIR_A_PORTALES.md). Portadas, vídeos de muestra, capturas y
-  textos de ficha están en `p2/portal/fichas/`.
-- **En los portales:**
-  - sin pagos, cuenta ni nube: todo desbloqueado;
-  - ganas con los anuncios del portal (`p2/portal/portal.js`): vídeos con recompensa (mismos premios y límites del
-    juego, más prima doble, rebaja de un imprevisto y campaña del negocio) e intersticiales solo en pausas naturales;
-  - se entra a jugar directamente;
-  - en CrazyGames el progreso se guarda con su módulo de datos;
-  - itch.io va sin anuncios.
+- **Montar:** `node p2/build-portal.cjs --todas` deja en `dist/portales/` un paquete por plataforma, con su `.zip`:
+  `crazygames`, `gamedistribution` (`--gd-id=TU_ID`), `itch`, `youtube` (YouTube Playables), `app` (Google Play y
+  App Store con Capacitor, ver `apps/movil/`) y `steam` (de pago, con Electron, ver `apps/escritorio/`).
+  Otras opciones: `--plataforma=itch`, `--lenguas=en,es`.
+- **Idiomas:** inglés, castellano, portugués (Brasil), francés, alemán, turco e indonesio. Cada paquete trae un
+  `index.html` pequeño y un `lang/<idioma>.js` por idioma, y solo descarga el que se usa. El idioma se elige así:
+  el que eligió el jugador en Ajustes; si no, el de YouTube; si no, el del navegador; si no, inglés.
+- **Cómo subirlo:** [`docs/SUBIR_A_PORTALES.md`](../docs/SUBIR_A_PORTALES.md). El plan y lo que se ha probado están en
+  [`docs/P2.10_MONETIZACION.md`](../docs/P2.10_MONETIZACION.md). Portadas, vídeos y textos de ficha están en
+  `p2/portal/fichas/`.
+- **Cómo gana dinero cada plataforma** (adaptador `p2/portal/portal.js`):
+  - **CrazyGames, GameDistribution y YouTube:** anuncios del portal. Los vídeos con recompensa son opcionales y tienen
+    límite. Los intersticiales salen solo en pausas naturales. Sin pagos ni cuenta, y todo desbloqueado.
+  - **App:** AdMob, más compras de Google y Apple a través de RevenueCat (pantalla «💎 Premium»).
+  - **Steam:** de pago, sin anuncios, todo desbloqueado y logros.
+  - **itch.io:** sin anuncios, solo donaciones.
+- **Retención (`src/19_retencion.js`):** estas funciones solo actúan con el reloj real; las simulaciones no las usan.
+  - Lo ganado mientras no juegas: hasta 8 h, con vídeo ×2.
+  - Regalo diario con racha de 7 días: el día 7 da un fondo exclusivo, con vídeo ×2.
+  - 3 retos por semana con cofre.
+  - Eventos de temporada: Navidad, Mundial y verano, con premio cosmético.
+  - Caja sorpresa con vídeo.
+  - Consejo del agente con vídeo.
+  - Modo rápido «⏩ Jugar hasta que pase algo».
+  - Reto del día con la misma semilla para todos.
+  - Récords.
+  - Tarjeta para compartir.
 - **Traducción:** el castellano sigue viviendo en el código. `p2/i18n/textos.cjs` localiza cada texto con el
-  analizador de TypeScript y el empaquetador lo sustituye por su traducción de `p2/i18n/en.json` (8.100 textos).
-  - Si cambias o añades textos en castellano: `node p2/i18n/textos.cjs faltan en` dice cuáles faltan. Tradúcelos en
-    `en.json` siguiendo `p2/i18n/GUIA_TRADUCCION.md`.
-  - Las palabras sueltas se traducen por sitio (`palabra@huella`), porque muchas son identificadores.
-  - Las expresiones regulares que buscan texto están en `en_regex.json`.
-- **Pruebas:** `node tests/portales.test.cjs` (14 comprobaciones; también idiomas). Cubre: inglés sin huecos, SDK de CrazyGames y
-  GameDistribution con su API (simulada), guardado, funcionamiento con bloqueador de anuncios y sin pagos.
+  analizador de TypeScript. Al montar, se sustituye por su traducción, que sale de cuatro archivos:
+  - `p2/i18n/<idioma>.json`;
+  - `identidad.json`: identificadores que no se traducen;
+  - `parches.json`: arreglos a mano por idioma;
+  - `en_regex.json`: expresiones regulares en inglés. En los demás idiomas se deducen solas.
+  - Si cambias o añades textos en castellano:
+    1. `node p2/i18n/textos.cjs faltan <idioma>` lista lo que falta. El montaje también avisa con «N sin traducir».
+    2. Tradúcelo siguiendo `p2/i18n/GUIA_TRADUCCION.md` y `GUIA_IDIOMAS.md`.
+  - Pruebas: `node tests/portales.test.cjs`. Comprueba los idiomas, el SDK de cada plataforma simulado, las compras de
+    la app y los logros de Steam.
 
 ## P2.8 · Dinero de la vida real
 

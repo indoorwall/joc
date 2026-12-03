@@ -59,7 +59,7 @@
       { id: 'botasPro', n: 'Botas profesionales', req: { tienda: 'botasPro' } }, { id: 'debut', n: 'Botas Debut', req: { premium: 'debut' } }, { id: 'street', n: 'Zapatillas Street', req: { premium: 'street' } }, { id: 'pro', n: 'Botas Pro', req: { premium: 'pro' } }]
       .concat(porCopa((k, C) => ({ id: `camp_${k}`, n: `Botas de campeón · ${C.n}`, req: { premium: `champ_${k}` } }))),
     cabeza: [{ id: 'nada', n: 'Nada' }, { id: 'cinta', n: 'Cinta' }, { id: 'gorra', n: 'Gorra' }, { id: 'gorro', n: 'Gorro de lana' }, { id: 'fiesta', n: 'Gorro de fiesta' }, { id: 'vaquero', n: 'Sombrero' }, { id: 'corona', n: 'Corona', req: { hito: 'inversion2' } },
-      { id: 'gorraPlana', n: 'Gorra de colección', req: { tienda: 'gorra' } }, { id: 'gorraDebut', n: 'Gorra Debut', req: { premium: 'debut' } }, { id: 'gorraStreet', n: 'Gorra Street', req: { premium: 'street' } }],
+      { id: 'gorraPlana', n: 'Gorra de colección', req: { tienda: 'gorra' } }, { id: 'gorroNavidad', n: 'Gorro de Navidad', req: { evento: 'navidad' } }, { id: 'gorraDebut', n: 'Gorra Debut', req: { premium: 'debut' } }, { id: 'gorraStreet', n: 'Gorra Street', req: { premium: 'street' } }],
     gafas: [['nada', 'Sin gafas'], ['corazon', 'Corazón'], ['redondas', 'Redondas'], ['sol', 'De sol'], ['deportivas', 'Deportivas']].map(([id, n]) => ({ id, n }))
       .concat([{ id: 'temporada', n: 'Gafas edición temporada', req: { anuncio: 'temporada' } }, { id: 'pro', n: 'Gafas Pro', req: { premium: 'pro' } },
         { id: 'street', n: 'Gafas Street', req: { premium: 'street' } }, { id: 'lux', n: 'Gafas Luxury', req: { premium: 'luxury' } }]),
@@ -75,7 +75,8 @@
     pose: [{ id: 'nada', n: 'De pie' }, { id: 'saludo', n: 'Saludo' }, { id: 'abiertos', n: 'Brazos abiertos' }, { id: 'pro', n: 'Pose Pro', req: { premium: 'pro' } },
       { id: 'empresario', n: 'Pose de empresario', req: { premium: 'luxury' } }, { id: 'campeon', n: 'Celebración de campeón', req: { premium: 'champ' } }],
     fondo: [['azul', 'Azul'], ['verde', 'Verde'], ['naranja', 'Naranja'], ['morado', 'Morado'], ['rosa', 'Rosa']].map(([id, n]) => ({ id, n }))
-      .concat([{ id: 'noche', n: 'Noche estrellada', req: { hito: 'contrato' } }, { id: 'dorado', n: 'Fondo de oro', req: { hito: 'inversion2' } },
+      .concat([{ id: 'noche', n: 'Noche estrellada', req: { hito: 'contrato' } }, { id: 'constancia', n: 'Fondo Constancia', req: { racha: 7 } },
+        { id: 'navidad', n: 'Fondo nevado', req: { evento: 'navidad' } }, { id: 'mundial', n: 'Fondo mundialista', req: { evento: 'mundial' } }, { id: 'verano', n: 'Fondo de playa', req: { evento: 'verano' } }, { id: 'dorado', n: 'Fondo de oro', req: { hito: 'inversion2' } },
         { id: 'street', n: 'Fondo Street', req: { coleccion: 'street' } }, { id: 'vestuario', n: 'Fondo Vestuario', req: { coleccion: 'pro' } }, { id: 'lujo', n: 'Fondo Lujo', req: { coleccion: 'lujo' } },
         { id: 'debut', n: 'Fondo Debut', req: { premium: 'debut' } }, { id: 'urbano', n: 'Fondo Urbano', req: { premium: 'street' } }, { id: 'estadio', n: 'Fondo Estadio', req: { premium: 'pro' } },
         { id: 'premium', n: 'Fondo Premium', req: { premium: 'luxury' } }, { id: 'founder', n: 'Fondo Founder', req: { premium: 'founder' } },
@@ -99,6 +100,8 @@
     // Cosméticos que solo se consiguen en la Tienda, con recompensas, colecciones o packs (en P2.4, packs solo de prueba)
     if (it.req.tienda) return `Tienda: ${P2.producto ? (P2.producto(it.req.tienda) || { n: '' }).n : ''}`;
     if (it.req.anuncio) return 'Recompensa de temporada';
+    if (it.req.evento) return `Evento: ${({ navidad: 'Navidad', mundial: 'Mundial', verano: 'Verano' })[it.req.evento] || it.req.evento}`;
+    if (it.req.racha) return `Regalo diario: ${it.req.racha} días seguidos`;
     if (it.req.coleccion) return `Completa la colección ${(P2.COLECCIONES || []).find(c => c.id === it.req.coleccion) ? P2.COLECCIONES.find(c => c.id === it.req.coleccion).n : ''}`;
     if (it.req.premium) return premiumOk(it.req.premium) ? null : `💎 ${PACK_NOMBRE[it.req.premium] || 'Pack'} (Premium)`;
     return null;
@@ -161,6 +164,10 @@
   for (const [k, C] of Object.entries(CAMPEON_PACK)) VAR_ROPA[`camp_${k}`] = { base: 'equipacion', c1: C.c1, c2: C.c2, num: '★' };
   const VAR_CABEZA = { gorraPlana: '#2a2d34', gorraDebut: '#1a1640', gorraStreet: '#ff4f8b' };
   const FONDO_ESP = {
+    constancia: '<rect x="-20" y="-30" width="140" height="140" fill="#3b2a8a"/><circle cx="50" cy="30" r="52" fill="#ffc83d" opacity=".18"/>' + [[8, 4], [90, 12], [20, 70], [84, 76], [50, -8]].map(([x, y]) => `<path d="M${x} ${y} l3 7 7 1 -5 5 1 7 -6 -3 -6 3 1 -7 -5 -5 7 -1Z" fill="#ffc83d"/>`).join(''),
+    navidad: '<rect x="-20" y="-30" width="140" height="140" fill="#1f5e3b"/><path d="M-20 92 Q50 74 120 92 L120 110 L-20 110Z" fill="#f3f7ff"/>' + [[6, -6], [30, 20], [78, -2], [92, 40], [14, 52], [62, 10], [46, 60]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="#fff" opacity=".9"/>`).join(''),
+    mundial: '<rect x="-20" y="-30" width="140" height="140" fill="#2e9d4f"/>' + [0, 1, 2, 3, 4, 5].map(i => `<rect x="${-20 + i * 24}" y="-30" width="12" height="140" fill="#279045"/>`).join('') + '<circle cx="50" cy="40" r="22" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/>',
+    verano: '<rect x="-20" y="-30" width="140" height="140" fill="#8fd3ff"/><circle cx="86" cy="-2" r="12" fill="#ffe066"/><rect x="-20" y="70" width="140" height="14" fill="#2f9be0"/><rect x="-20" y="84" width="140" height="30" fill="#f4d58d"/>',
     street: '<rect x="-20" y="-30" width="140" height="140" fill="#3b1c6e"/><path d="M-20 70 L120 40 M-20 90 L120 60" stroke="#ff4f8b" stroke-width="8" opacity=".6"/>',
     vestuario: '<rect x="-20" y="-30" width="140" height="140" fill="#1d3a9e"/>' + [0, 1, 2, 3, 4].map(i => `<rect x="${-14 + i * 26}" y="-10" width="22" height="90" rx="3" fill="#2b4fc0" stroke="#173083"/>`).join(''),
     lujo: '<rect x="-20" y="-30" width="140" height="140" fill="#1a1640"/><circle cx="50" cy="30" r="46" fill="#ffc83d" opacity=".25"/><path d="M50 -6 l10 14 -10 14 -10 -14Z" fill="#ffc83d" opacity=".7"/>',
@@ -365,6 +372,7 @@
     else if (L.gafas === 'corazon') { const co = x => `<path d="M${x} 49 l-7 -7 a4 4 0 0 1 7 -4 a4 4 0 0 1 7 4Z" fill="#ff2d6f"/>`; h += co(39) + co(61) + `<path d="M46 42 h8" stroke="#ff2d6f" stroke-width="1.5"/>`; }
     if (L.cabeza === 'gorra') { const g1 = CV || rc, g2 = CV ? oscurecer(CV, 0.7) : rd; h += `<path d="M24 34 Q24 9 50 9 Q76 9 76 34Z" fill="${g1}"/><path d="M50 30 Q80 26 92 35 Q72 38 50 34Z" fill="${g2}"/><circle cx="50" cy="10" r="2.5" fill="${g2}"/>${CV === '#1a1640' ? '<path d="M44 24 h12" stroke="#ffc83d" stroke-width="2.5"/>' : ''}`; }
     else if (L.cabeza === 'gorro') h += `<path d="M23 36 Q23 5 50 5 Q77 5 77 36Z" fill="${rc}"/><rect x="22" y="29" width="56" height="9" rx="4" fill="${rd}"/><circle cx="50" cy="4" r="6" fill="#fff"/>`;
+    else if (L.cabeza === 'gorroNavidad') h += `<path d="M24 34 Q30 4 58 6 Q80 8 88 26 L80 30 Q72 16 60 18 Q62 26 76 34Z" fill="#d62839"/><rect x="22" y="28" width="56" height="9" rx="4.5" fill="#fff"/><circle cx="86" cy="30" r="6" fill="#fff"/>`;
     else if (L.cabeza === 'cinta') h += `<path d="M25 30 Q50 22 75 30 L75 36 Q50 28 25 36Z" fill="${rc}"/>`;
     else if (L.cabeza === 'fiesta') h += `<path d="M38 18 L50 -14 L62 18Z" fill="#ff6fb5"/><path d="M41 10 L59 10 M44 2 L56 2" stroke="#f6c623" stroke-width="3"/><circle cx="50" cy="-14" r="4" fill="#f6c623"/>`;
     else if (L.cabeza === 'vaquero') h += `<path d="M32 22 Q32 2 50 5 Q68 2 68 22Z" fill="#8a5a2b"/><ellipse cx="50" cy="22" rx="38" ry="6" fill="#6b4422"/><rect x="32" y="16" width="36" height="4" fill="#2a2d34"/>`;

@@ -1,0 +1,428 @@
+[
+ {
+  "sku": "pack_debut",
+  "nombre": "Pack Debut",
+  "tipo": "compra única",
+  "precioEUR": "0.99",
+  "entitlements": [
+   "cosmetic.debut_pack"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "pack_street",
+  "nombre": "Street Pack",
+  "tipo": "compra única",
+  "precioEUR": "1.99",
+  "entitlements": [
+   "cosmetic.street_pack"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "pack_pro",
+  "nombre": "Pro Pack",
+  "tipo": "compra única",
+  "precioEUR": "2.99",
+  "entitlements": [
+   "cosmetic.pro_pack"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "pack_luxury",
+  "nombre": "Luxury Pack",
+  "tipo": "compra única",
+  "precioEUR": "3.99",
+  "entitlements": [
+   "cosmetic.luxury_pack"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "pack_magnate",
+  "nombre": "Magnate Pack",
+  "tipo": "compra única",
+  "precioEUR": "4.99",
+  "entitlements": [
+   "cosmetic.magnate_pack"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "founder_pack",
+  "nombre": "Founder Pack",
+  "tipo": "compra única",
+  "precioEUR": "4.99",
+  "entitlements": [
+   "cosmetic.founder_pack",
+   "slots.extra_3",
+   "ads.remove_interstitial"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "club_pack_puerto",
+  "nombre": "Pack UD Puerto",
+  "tipo": "compra única",
+  "precioEUR": "0.99",
+  "entitlements": [
+   "cosmetic.club_puerto"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "club_pack_costa",
+  "nombre": "Pack Real Costa",
+  "tipo": "compra única",
+  "precioEUR": "1.99",
+  "entitlements": [
+   "cosmetic.club_costa"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "club_pack_atletico",
+  "nombre": "Pack Atlético Ciudad",
+  "tipo": "compra única",
+  "precioEUR": "1.99",
+  "entitlements": [
+   "cosmetic.club_atletico"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "champion_pack_copa",
+  "nombre": "Pack Campeón · Copa Federación",
+  "tipo": "compra única",
+  "precioEUR": "0.99",
+  "entitlements": [
+   "cosmetic.champion_copa"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "champion_pack_europa",
+  "nombre": "Pack Campeón · Copa de Europa",
+  "tipo": "compra única",
+  "precioEUR": "0.99",
+  "entitlements": [
+   "cosmetic.champion_europa"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "champion_pack_mundial",
+  "nombre": "Pack Campeón · Mundial",
+  "tipo": "compra única",
+  "precioEUR": "0.99",
+  "entitlements": [
+   "cosmetic.champion_mundial"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "champion_pack_liga",
+  "nombre": "Pack Campeón · Liga",
+  "tipo": "compra única",
+  "precioEUR": "0.99",
+  "entitlements": [
+   "cosmetic.champion_liga"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "remove_ads",
+  "nombre": "Quitar anuncios",
+  "tipo": "compra única",
+  "precioEUR": "3.99",
+  "entitlements": [
+   "ads.remove_interstitial"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "extra_save_slots_3",
+  "nombre": "+3 carreras",
+  "tipo": "compra única",
+  "precioEUR": "1.99",
+  "entitlements": [
+   "slots.extra_3"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "sport_climbing",
+  "nombre": "Escalada",
+  "tipo": "compra única",
+  "precioEUR": "2.99",
+  "entitlements": [
+   "sport.climbing"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "sport_tennis",
+  "nombre": "Tenis",
+  "tipo": "compra única",
+  "precioEUR": "2.99",
+  "entitlements": [
+   "sport.tennis"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "sport_basketball",
+  "nombre": "Basket",
+  "tipo": "compra única",
+  "precioEUR": "2.99",
+  "entitlements": [
+   "sport.basketball"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "sport_skate",
+  "nombre": "Skate",
+  "tipo": "compra única",
+  "precioEUR": "2.99",
+  "entitlements": [
+   "sport.skate"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "sport_surf",
+  "nombre": "Surf",
+  "tipo": "compra única",
+  "precioEUR": "2.99",
+  "entitlements": [
+   "sport.surf"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "sports_bundle",
+  "nombre": "Todos los deportes",
+  "tipo": "compra única",
+  "precioEUR": "8.99",
+  "entitlements": [
+   "sport.climbing",
+   "sport.tennis",
+   "sport.basketball",
+   "sport.skate",
+   "sport.surf"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "expansion_club_owner",
+  "nombre": "Propietario de club",
+  "tipo": "compra única",
+  "precioEUR": "3.99",
+  "entitlements": [
+   "expansion.club_owner"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "expansion_real_estate",
+  "nombre": "Imperio inmobiliario",
+  "tipo": "compra única",
+  "precioEUR": "2.99",
+  "entitlements": [
+   "expansion.real_estate"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "expansion_sports_agency",
+  "nombre": "Agencia de deportistas",
+  "tipo": "compra única",
+  "precioEUR": "2.99",
+  "entitlements": [
+   "expansion.sports_agency"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "expansion_events",
+  "nombre": "Organizador de eventos",
+  "tipo": "compra única",
+  "precioEUR": "2.99",
+  "entitlements": [
+   "expansion.events"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "expansion_media",
+  "nombre": "Media & Sports",
+  "tipo": "compra única",
+  "precioEUR": "2.99",
+  "entitlements": [
+   "expansion.media"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "empire_bundle",
+  "nombre": "Empire Bundle",
+  "tipo": "compra única",
+  "precioEUR": "6.99",
+  "entitlements": [
+   "expansion.club_owner",
+   "expansion.real_estate",
+   "expansion.sports_agency",
+   "expansion.events"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "prestige_world_football_president",
+  "nombre": "Presidente de la Federación Mundial de Fútbol",
+  "tipo": "compra única",
+  "precioEUR": "0.99",
+  "entitlements": [
+   "prestige.world_football_president"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "prestige_world_climbing_president",
+  "nombre": "Presidente de la Federación Mundial de Escalada",
+  "tipo": "compra única",
+  "precioEUR": "0.99",
+  "entitlements": [
+   "prestige.world_climbing_president"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "prestige_world_basket_president",
+  "nombre": "Presidente de la Federación Mundial de Baloncesto",
+  "tipo": "compra única",
+  "precioEUR": "0.99",
+  "entitlements": [
+   "prestige.world_basket_president"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "prestige_world_tennis_president",
+  "nombre": "Presidente de la Federación Mundial de Tenis",
+  "tipo": "compra única",
+  "precioEUR": "0.99",
+  "entitlements": [
+   "prestige.world_tennis_president"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "prestige_league_president",
+  "nombre": "Presidente de la Liga",
+  "tipo": "compra única",
+  "precioEUR": "0.99",
+  "entitlements": [
+   "prestige.league_president"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "prestige_national_federation",
+  "nombre": "Presidente de la Federación Nacional",
+  "tipo": "compra única",
+  "precioEUR": "0.99",
+  "entitlements": [
+   "prestige.national_federation"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "prestige_national_coach",
+  "nombre": "Seleccionador nacional",
+  "tipo": "compra única",
+  "precioEUR": "0.99",
+  "entitlements": [
+   "prestige.national_coach"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "prestige_sporting_director",
+  "nombre": "Director deportivo",
+  "tipo": "compra única",
+  "precioEUR": "0.99",
+  "entitlements": [
+   "prestige.sporting_director"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "prestige_agent",
+  "nombre": "Agente internacional",
+  "tipo": "compra única",
+  "precioEUR": "0.99",
+  "entitlements": [
+   "prestige.agent"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "prestige_referee",
+  "nombre": "Árbitro internacional",
+  "tipo": "compra única",
+  "precioEUR": "0.99",
+  "entitlements": [
+   "prestige.referee"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "prestige_media_personality",
+  "nombre": "Comentarista / periodista",
+  "tipo": "compra única",
+  "precioEUR": "0.99",
+  "entitlements": [
+   "prestige.media_personality"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "prestige_world_sports_committee",
+  "nombre": "Presidente del Comité Mundial del Deporte",
+  "tipo": "compra única",
+  "precioEUR": "1.99",
+  "entitlements": [
+   "prestige.world_sports_committee"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "prestige_bundle",
+  "nombre": "Prestige Bundle",
+  "tipo": "compra única",
+  "precioEUR": "3.99",
+  "entitlements": [
+   "prestige.world_football_president",
+   "prestige.league_president",
+   "prestige.national_federation",
+   "prestige.national_coach",
+   "prestige.sporting_director",
+   "prestige.agent",
+   "prestige.referee",
+   "prestige.media_personality"
+  ],
+  "estado": "active"
+ },
+ {
+  "sku": "promo_press",
+  "nombre": "Insignia de prensa",
+  "tipo": "compra única",
+  "precioEUR": null,
+  "entitlements": [
+   "cosmetic.press_badge"
+  ],
+  "estado": "active"
+ }
+]
