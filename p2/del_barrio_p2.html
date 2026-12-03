@@ -4536,6 +4536,7 @@ globalThis.P2C = P2C;
     if (juega && resultado === 'victoria' && O.primaVictoria && !s.primasCobradas[clave]) {
       prima = Math.round(O.primaVictoria * (1 - CFG.club.impuesto) * (1 - (s.agente ? s.comisionAgente || 0 : 0)));   // tu representante se lleva su parte
       s.primasCobradas[clave] = prima; P.dinero += prima; s.acum.primas += prima; s.acum.impuestos += O.primaVictoria - prima;
+      s.ultimaPrima = { semana: s.semana, x: prima };   // para el vídeo opcional «prima doble»
     }
     // Mejora con los entrenamientos del club
     s.ayudaCompanero = 0;
@@ -7089,7 +7090,11 @@ globalThis.P2C = P2C;
       energia: { activo: true, cantidad: 10, umbral: 35, cadaSemanas: 8 },   // con +15 cada 6 semanas, verlos todos daba +3 de nivel y +7 % de patrimonio: demasiado
       temporada: { activo: true },
       vida: { activo: true, cadaSemanas: 4, porTemporada: 3 },   // +1 vida para repetir un minijuego (nunca deshace decisiones). Sin farm: 1 cada 4 semanas, 3 por temporada
-      empresaBonus: { activo: false, mult: 1.25 },   // futuro: cobrar ingresos offline con bonus. Aún no hay ingresos offline
+      empresaBonus: { activo: false, mult: 1.25 },
+      // P2.9 · más vídeos opcionales, todos con límite y con alternativa sin vídeo
+      primaDoble: { activo: true, cadaSemanas: 3, maximo: 300 },            // tras ganar un partido con prima: tu patrocinador la duplica
+      rebaja: { activo: true, cadaSemanas: 8, pct: 0.5 },                   // en un imprevisto: pagas la mitad
+      negocioCampana: { activo: true, cadaSemanas: 4, pct: 0.25, maximo: 400 },   // campaña para tu negocio: +25 % del beneficio de la semana   // futuro: cobrar ingresos offline con bonus. Aún no hay ingresos offline
     },
     iap: { maxPorSesion: 2, semanasEntre: 4, entregarCosmeticos: false, minutosFounder: 25, momentoValido: 3 },
     interstitial: { activo: true, minutosEntre: 12, momentos: ['finTemporada', 'finCapitulo'] },
@@ -7102,6 +7107,9 @@ globalThis.P2C = P2C;
     energia: { ic: '⚡', n: 'Recuperación patrocinada', d: c => `+${c.cantidad} de energía` },
     temporada: { ic: '🕶️', n: 'Cosmético de temporada', d: () => 'Gafas edición temporada (solo estética)' },
     vida: { ic: '❤️', n: 'Vida extra', d: () => '+1 vida para repetir el minijuego' },
+    primaDoble: { ic: '💰', n: 'Prima doble', d: c => `Tu patrocinador duplica la prima de tu victoria (máximo ${eur(c.maximo)})` },
+    rebaja: { ic: '🏷️', n: 'Rebaja', d: () => 'Pagas la mitad de este imprevisto' },
+    negocioCampana: { ic: '📣', n: 'Campaña para tu negocio', d: c => `+${Math.round(c.pct * 100)} % del beneficio de tu negocio la próxima semana (máximo ${eur(c.maximo)})` },
     empresaBonus: { ic: '💼', n: 'Bonus de empresa', d: c => `Cobrar ×${c.mult} lo generado fuera de la partida (futuro)` },
   };
 
@@ -7201,7 +7209,8 @@ globalThis.P2C = P2C;
   function bloqueoRewarded(s, tipo, data = {}) {
     if (!activa()) return 'Desactivado';
     const C = MONETIZATION.rewarded[tipo]; if (!C || !C.activo) return 'Desactivado';
-    if (s.pendiente) return 'Antes, decide lo pendiente en «Jugar»';   // nunca durante una decisión (ni para cambiarla)
+    if (tipo === 'rebaja') { if (!(s.pendiente && s.pendiente.tipo === 'suceso' && (P2.IMPREVISTOS_IDS || []).includes(s.pendiente.id))) return 'Solo en un imprevisto'; if (s.rebaja && s.rebaja.id === s.pendiente.id) return 'Ya tienes la rebaja'; }
+    else if (s.pendiente) return 'Antes, decide lo pendiente en «Jugar»';   // nunca durante una decisión (ni para cambiarla)
     const u = M(s).ultimo[tipo];
     if (C.cadaSemanas && u != null && s.semana - u < C.cadaSemanas) return `Otra vez en ${C.cadaSemanas - (s.semana - u)} ${C.cadaSemanas - (s.semana - u) === 1 ? 'semana' : 'semanas'}`;
     if (tipo === 'cupon') {
@@ -7218,6 +7227,8 @@ globalThis.P2C = P2C;
       if (s.p.energia >= P2.CFG.energia.max) return 'Ya estás a tope';
     }
     if (tipo === 'temporada') { const t = M(s).temporadaPremio; if (!t || t.extra) return 'No disponible'; }
+    if (tipo === 'primaDoble') { const u = s.ultimaPrima; if (!u || u.semana !== s.semana - 1 || u.doblada || !(u.x > 0)) return 'Solo justo después de ganar con prima'; }
+    if (tipo === 'negocioCampana') { if (!s.negocios.length) return 'Necesitas un negocio'; if (M(s).campana === s.semana) return 'Ya tienes la campaña'; }
     if (tipo === 'vida' && P2.vidas(s).n >= P2.VIDAS.max) return 'Ya tienes todas las vidas';
     if (tipo === 'vida' && C.porTemporada && P2.vidasAnuncioTemporada(s) >= C.porTemporada) return 'Ya no hay más vidas por anuncio esta temporada';
     return null;
@@ -7248,6 +7259,9 @@ globalThis.P2C = P2C;
     }
     if (p.tipo === 'energia') { const antes = s.p.energia; s.p.energia = clamp(s.p.energia + C.cantidad, 0, P2.CFG.energia.max); r = { tipo: 'energia', ganado: s.p.energia - antes }; }
     if (p.tipo === 'vida') { const v = P2.vidas(s); v.n = Math.min(P2.VIDAS.max, v.n + 1); P2.anotarVidaAnuncio(s); r = { tipo: 'vida', vidas: v.n }; }
+    if (p.tipo === 'primaDoble') { const x = Math.min(C.maximo, s.ultimaPrima.x); s.ultimaPrima.doblada = true; s.p.dinero += x; s.acum.patrocinio += x; r = { tipo: 'primaDoble', x }; }
+    if (p.tipo === 'rebaja') { s.rebaja = { id: s.pendiente.id, semana: s.semana }; r = { tipo: 'rebaja' }; }
+    if (p.tipo === 'negocioCampana') { M(s).campana = s.semana; r = { tipo: 'negocioCampana' }; }
     if (p.tipo === 'temporada') { m.temporadaPremio.extra = true; s.lookDesbloqueos = Array.from(new Set((s.lookDesbloqueos || []).concat('gafas:temporada'))); r = { tipo: 'temporada', look: 'gafas:temporada' }; }
     if (!r) return null;
     m.ultimo[p.tipo] = s.semana;
@@ -8583,6 +8597,9 @@ globalThis.P2C = P2C;
     if (V.alquiler && (s.fase === 'club' || s.fase === 'amateur' || s.fase === 'retirado')) { s.p.dinero -= V.alquiler; s.acum.gastos += V.alquiler; R.ingresos.push([`Alquiler (${V.n})`, -V.alquiler]); }
     if (V.energia) s.p.energia = clamp(s.p.energia + V.energia, 0, CFG.energia.max);
     if (V.marca && P2.sumarMarca) P2.sumarMarca(s, V.marca);
+    // Campaña para tu negocio (vídeo opcional): +25 % del beneficio de esta semana en la caja
+    const Mon = P2.monEstado && P2.monEstado(s), Cc = P2.MONETIZATION.rewarded.negocioCampana;
+    if (Mon && Mon.campana === s.semana && s.negocios.length) { const n = s.negocios[0], b = Math.min(Cc.maximo, Math.round(Math.max(0, (n.ultimo || {}).beneficio || 0) * Cc.pct)); if (b > 0) { n.caja += b; R.lineas.push(['📣', `La campaña patrocinada atrae clientes: +${eur(b)} en la caja de tu negocio.`, 'bien']); } Mon.campana = null; }
     // Agente: con una agencia grande, más clubes preguntan por ti
     const A = agenteDe(s);
     if (A && A.interes && s.fase === 'club') s.interes = clamp((s.interes || 0) + A.interes, 0, 100);
@@ -8640,8 +8657,10 @@ globalThis.P2C = P2C;
 
   // ---------- Imprevistos: con colchón se pagan; sin él, se nota ----------
   const colTxt = s => { const c = colchon(s); return c == null ? `Tienes ${eur(s.p.dinero)}.` : `Tienes ${eur(s.p.dinero)} (aguantas ${c} ${c === 1 ? 'semana' : 'semanas'} sin ingresos).`; };
-  const sinDinero = x => s => (s.p.dinero < x ? `Tienes ${eur(s.p.dinero)}` : null);
-  const pagar = (s, x, R) => { s.p.dinero -= x; s.acum.gastos += x; };
+  const sinDinero = x => s => (s.p.dinero < conRebaja(s, x) ? `Tienes ${eur(s.p.dinero)}` : null);
+  // Rebaja por vídeo (opcional): en el imprevisto que estás decidiendo, pagas la mitad
+  const conRebaja = (s, x) => (s.rebaja && s.pendiente && s.rebaja.id === s.pendiente.id ? Math.round(x * (1 - P2.MONETIZATION.rewarded.rebaja.pct)) : x);
+  const pagar = (s, x, R) => { const y = conRebaja(s, x); if (y !== x) s.rebaja = null; s.p.dinero -= y; s.acum.gastos += y; };
   const IMPREVISTOS = [
     { id: 'movilRoto', fases: ['barrio', 'pruebas', 'amateur', 'club'], enfria: 30, peso: () => 0.6, ic: '📱', titulo: 'Se te rompe el móvil',
       texto: s => `Pantalla rota y no enciende. Reparación: 120 €. ${colTxt(s)}`,
@@ -8728,6 +8747,7 @@ globalThis.P2C = P2C;
       { id: 'no', n: 'Decirle que no', ventaja: 'Tu dinero, seguro', coste: '−6 con Iker', riesgo: 'Ninguno', tags: ['seguro', 'dinero'], fx: s => { rel(s, 'iker', -6, 'No le prestaste dinero'); return 'Lo entiende… o eso dice.'; } },
     ] };
 
+  P2.IMPREVISTOS_IDS = IMPREVISTOS.map(E => E.id);
   const ultimoImprevisto = s => Math.max(-99, ...IMPREVISTOS.map(x => s.sucesosVistos[x.id] ?? -99));
   for (const E of IMPREVISTOS) { const c = E.cond || (() => true); E.cond = s => s.semana >= 5 && s.semana - ultimoImprevisto(s) >= 8 && c(s); }
   for (const E of IMPREVISTOS.concat(CLUB)) P2.SUCESOS.push(Object.assign({ ambito: 'carrera', cond: () => true }, E, { tags: ['dinero'] }));
@@ -10241,6 +10261,8 @@ globalThis.P2C = P2C;
         ${T.cajas.map((c, i) => { const b = P2.bloqueoCompra(s, 'peluqueria', i); return opcion({ id: String(i), n: `Comprar con ${eur(c)} de caja`, ventaja: `Total: ${eur(T.traspaso + c)}`, coste: i === 0 ? 'Margen mínimo' : i === 1 ? 'Margen razonable' : 'Mucho margen', riesgo: i === 0 ? 'Una semana mala y estás en crisis' : i === 2 ? 'Tardas más en comprar' : '', bloqueo: b }, 'comprar'); }).join('')}</div>`;
       return h + htmlMercado(s);
     }
+    if (P2.MONETIZATION.activa && s.negocios.length && !P2.bloqueoRewarded(s, 'negocioCampana')) h += `<div class="card rwCard"><b>📣 Campaña para tu negocio</b><p class="small">Opcional. Una vez cada ${P2.MONETIZATION.rewarded.negocioCampana.cadaSemanas} semanas:</p>${rwBtn(s, 'negocioCampana', {}, `+${Math.round(P2.MONETIZATION.rewarded.negocioCampana.pct * 100)} % del beneficio la próxima semana`)}</div>`;
+    else if (P2.MONETIZATION.activa && P2.monEstado(s).campana === s.semana) h += '<div class="card rwCard"><b>📣 Campaña activa</b><p class="small">Esta semana tu negocio gana un 25 % más.</p></div>';
     for (const n of s.negocios) h += htmlNegocio(s, n);
     h += htmlMercado(s);
     if (P2.tieneHito(s, 'rentable') && !s.oportunidad) {
@@ -10554,7 +10576,7 @@ globalThis.P2C = P2C;
     const R = P2.listarPartidas().find(r => r.activa) || {};
     return `${htmlInforme(s)}<div class="card"><h2>👤 Cuenta y carreras</h2><p class="small">${conCuenta() ? `Has entrado como <b>${esc(COM.account().email || 'tu cuenta')}</b>.` : 'Juegas sin cuenta. Con una cuenta gratis, tus compras y tus carreras quedan a salvo.'}</p>
         <button class="btn full" data-act="guardarSalir">💾 Guardar y salir</button><button class="btn w full" data-act="carreras">🗂️ Mis carreras</button>
-        <button class="btn w full" data-act="cuenta">👤 ${conCuenta() ? 'Mi cuenta' : 'Crear cuenta o entrar'}</button><button class="btn w full" data-act="histVer">🎬 Ver la introducción</button><button class="btn w full" data-act="vista" data-v="premium">💎 Premium · Mis compras · Restaurar</button></div>${lab.length && false ? '' : ''}<div class="card"><h2>⚙️ Partida</h2>${kv('Carrera', esc(R.titulo || '—'))}${kv('Ranura', `${(R.n || 1)} de ${P2.ranurasMax()}`)}${kv('Semana', s.semana)}${kv('Patrimonio', eur(P2.patrimonio(s)))}${kv('Guardado', `versión ${s.saveVersion}${R.guardadoEn ? ` · ${esc(haceTxt(R.guardadoEn))}` : ''}`)}
+        <button class="btn w full" data-act="cuenta">👤 ${conCuenta() ? 'Mi cuenta' : 'Crear cuenta o entrar'}</button><button class="btn w full" data-act="histVer">🎬 Ver la introducción</button>${P2.IDIOMAS ? `<button class="btn w full" data-act="idioma">🌐 ${P2.LANG === 'en' ? 'Español' : 'English'}</button>` : ''}<button class="btn w full" data-act="vista" data-v="premium">💎 Premium · Mis compras · Restaurar</button></div>${lab.length && false ? '' : ''}<div class="card"><h2>⚙️ Partida</h2>${kv('Carrera', esc(R.titulo || '—'))}${kv('Ranura', `${(R.n || 1)} de ${P2.ranurasMax()}`)}${kv('Semana', s.semana)}${kv('Patrimonio', eur(P2.patrimonio(s)))}${kv('Guardado', `versión ${s.saveVersion}${R.guardadoEn ? ` · ${esc(haceTxt(R.guardadoEn))}` : ''}`)}
       <div class="sec">Copia de seguridad</div><p class="small">Copia este código para guardar la partida fuera del navegador.</p>
       <textarea id="codigo" readonly>${esc(btoa(unescape(encodeURIComponent(JSON.stringify(s)))))}</textarea>
       <textarea id="importar" placeholder="Pega aquí un código para cargarlo"></textarea>
@@ -10798,6 +10820,7 @@ globalThis.P2C = P2C;
         : P ? `<div class="marcador ${P.resultado}"><small>Jornada ${P.jornada} · ${P.local ? 'en casa' : 'fuera'}${P.cond ? ` · ${esc(P2.NOMBRE_COND[P.cond] || '')}` : ''}</small><b>${P.local ? 'Tu equipo' : esc(P.rival)} <span>${P.local ? P.gf : P.gc} - ${P.local ? P.gc : P.gf}</span> ${P.local ? esc(P.rival) : 'Tu equipo'}</b>${P.formato === 'sets' && P.detalle ? `<small>${esc(P.detalle)}</small>` : ''}` : ''}${P ? `
         <small>${{ titular: 'Titular', suplente: 'Sales desde el banquillo', banquillo: 'No juegas', lesionado: 'Lesionado/a', noConvocado: 'No convocado/a' }[P.rol] || ''}${P.nota != null ? ` · nota ${nf(P.nota)}` : ''}${P.formato === 'puntos' && P.detalle ? ` · ${esc(P.detalle)}` : P.goles && (!P.formato || P.formato === 'goles') ? ` · ⚽ ${P.goles === 1 ? '1 gol' : P.goles + ' goles'}` : P.goles && P.formato === 'sets' ? ` · 🎾 ${P.goles} aces` : ''}</small></div>` : ''}
       <div class="cambios">${filas || '<div class="cam"><span>Sin cambios en tus números</span></div>'}</div>
+      ${P && P.resultado === 'victoria' && P2.MONETIZATION.activa && !P2.bloqueoRewarded(s, 'primaDoble') ? rwBtn(s, 'primaDoble', {}, `Tu patrocinador duplica esta prima: +${eur(Math.min(P2.MONETIZATION.rewarded.primaDoble.maximo, s.ultimaPrima.x))}`) : ''}
       ${htmlBolsillo(s, R)}${(R.desgloses || []).map(d => desgPlegado(d, `${d.ic || '💶'} ${esc(d.titulo)} · ver en números`)).join('')}
       ${lineas.length ? `<div class="lineasRes">${lineas.map(linea).join('')}</div>` : ''}
       ${R.porque.length || R.ingresos.length || R.lineas.length > lineas.length ? `<details class="por"><summary>❓ ¿Por qué?</summary>${R.lineas.slice(3).map(linea).join('')}${R.porque.map(x => `<p>${esc(x)}</p>`).join('')}${R.ingresos.map(([x, v]) => kv(esc(x), `${v >= 0 ? '+' : '−'}${eur(Math.abs(v))}`)).join('')}</details>` : ''}
@@ -10820,7 +10843,8 @@ globalThis.P2C = P2C;
       ${R && R.look ? `<div class="quien">${caraDe(R)}</div>` : `<div class="grande peq">${v.ic}</div>`}<h2>${esc(v.titulo)}</h2>${v.texto ? `<p>${esc(v.texto)}</p>` : ''}
       ${v.ops.map(o => `<button class="resp ${o.prin ? 'prin' : ''}" data-act="decidir" data-id="${esc(o.id)}" ${o.bloqueo ? 'disabled' : ''}><b>${esc(o.n)}</b>
         <span class="ls">${o.ventaja ? `<span class="l"><i class="v">✓</i> ${esc(o.ventaja)}</span>` : ''}${o.coste ? `<span class="l"><i class="c">−</i> ${esc(o.coste)}</span>` : ''}${o.riesgo && o.riesgo !== 'Ninguno' && o.riesgo !== '—' ? `<span class="l"><i class="r">⚠</i> ${esc(o.riesgo)}</span>` : ''}</span>
-        ${o.ocupaSemana ? '<span class="ocupa">⏳ Ocupa la semana entera</span>' : ''}${o.bloqueo ? `<span class="bl">🔒 ${esc(o.bloqueo)}</span>` : ''}</button>${desgPlegado(o.desglose)}`).join('')}</div></div>`;
+        ${o.ocupaSemana ? '<span class="ocupa">⏳ Ocupa la semana entera</span>' : ''}${o.bloqueo ? `<span class="bl">🔒 ${esc(o.bloqueo)}</span>` : ''}</button>${desgPlegado(o.desglose)}`).join('')}
+      ${P2.MONETIZATION.activa && (P2.IMPREVISTOS_IDS || []).includes(s.pendiente.id) ? (s.rebaja && s.rebaja.id === s.pendiente.id ? '<p class="small rebajaOk">🏷️ Rebaja activa: si pagas, pagas la mitad.</p>' : P2.bloqueoRewarded(s, 'rebaja') ? '' : rwBtn(s, 'rebaja', {}, 'Ver un vídeo y pagar la mitad')) : ''}</div></div>`;
   }
   // ---- Celebraciones: hitos y novedades ----
   function htmlFiesta(s) {
@@ -11253,6 +11277,9 @@ globalThis.P2C = P2C;
   function premioRw(token) {
     const r = P2.aceptarRewarded(S, token); if (!r) return;
     ui.rwSesion = (ui.rwSesion || 0) + 1;
+    if (r.tipo === 'primaDoble') { ui.flash = `💰 Tu patrocinador duplica la prima: +${eur(r.x)}`; return; }
+    if (r.tipo === 'rebaja') { ui.flash = '🏷️ Rebaja conseguida: si pagas este imprevisto, pagas la mitad.'; return; }
+    if (r.tipo === 'negocioCampana') { ui.flash = '📣 Campaña lista: la semana que viene tu negocio ganará más.'; return; }
     ui.flash = r.tipo === 'cupon' ? `🏷️ Cupón listo: ${P2.producto(r.id).n} por ${eur(r.precio)}` : r.tipo === 'oferta' ? `🎁 Oferta: ${P2.producto(r.id).n} por ${eur(r.precio)} (antes ${eur(r.original)})` : r.tipo === 'energia' ? `⚡ +${r.ganado} de energía` : r.tipo === 'vida' ? `❤️ +1 vida (${r.vidas}/${P2.VIDAS.max})` : '🕶️ Gafas edición temporada desbloqueadas';
   }
   function resetUiPartida() { Object.assign(ui, { dinPrev: null, mudar: null, celes: [], pm: null, mj: null, rw: null, iap: null, iapCard: null, inter: false, nuevaCompra: null, fiestas: [], paso: null, mundo: false, desbloqueos: [], msg: '', vista: 'semana', borrarCar: null, ren: null }); }
@@ -11691,6 +11718,7 @@ globalThis.P2C = P2C;
         if (S) { if (P2.ponerLook(S, b.dataset.c, b.dataset.v)) guardarYPintar(); }
         else { const it = P2.itemLook(b.dataset.c, b.dataset.v); if (it && !it.req) { ui.look = Object.assign({}, ui.look, { [b.dataset.c]: b.dataset.v }); render(); } }
         break;
+      case 'idioma': { const l = P2.LANG === 'en' ? 'es' : 'en'; try { localStorage.setItem('dban_lang', l); } catch (_) { /* */ } if (S) P2.guardar(S); location.reload(); break; }   // portales: inglés ⇄ castellano
       case 'renombrarYo': { const n = (($('nombreP') || {}).value || '').trim().slice(0, 20); if (S && n) { S.nombre = n; ui.flash = `✅ Ahora te llamas ${n}.`; guardarYPintar(); } break; }
       case 'lookAzar': if ($('nombre')) ui.nombre = $('nombre').value; if (S) { S.look = P2.validarLook(P2.lookAzar()); guardarYPintar(); } else { ui.look = P2.validarLook(P2.lookAzar()); render(); } break;
       case 'elegir': S.eleccion = id; guardarYPintar(); break;

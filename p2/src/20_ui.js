@@ -365,6 +365,8 @@
         ${T.cajas.map((c, i) => { const b = P2.bloqueoCompra(s, 'peluqueria', i); return opcion({ id: String(i), n: `Comprar con ${eur(c)} de caja`, ventaja: `Total: ${eur(T.traspaso + c)}`, coste: i === 0 ? 'Margen mínimo' : i === 1 ? 'Margen razonable' : 'Mucho margen', riesgo: i === 0 ? 'Una semana mala y estás en crisis' : i === 2 ? 'Tardas más en comprar' : '', bloqueo: b }, 'comprar'); }).join('')}</div>`;
       return h + htmlMercado(s);
     }
+    if (P2.MONETIZATION.activa && s.negocios.length && !P2.bloqueoRewarded(s, 'negocioCampana')) h += `<div class="card rwCard"><b>📣 Campaña para tu negocio</b><p class="small">Opcional. Una vez cada ${P2.MONETIZATION.rewarded.negocioCampana.cadaSemanas} semanas:</p>${rwBtn(s, 'negocioCampana', {}, `+${Math.round(P2.MONETIZATION.rewarded.negocioCampana.pct * 100)} % del beneficio la próxima semana`)}</div>`;
+    else if (P2.MONETIZATION.activa && P2.monEstado(s).campana === s.semana) h += '<div class="card rwCard"><b>📣 Campaña activa</b><p class="small">Esta semana tu negocio gana un 25 % más.</p></div>';
     for (const n of s.negocios) h += htmlNegocio(s, n);
     h += htmlMercado(s);
     if (P2.tieneHito(s, 'rentable') && !s.oportunidad) {
@@ -678,7 +680,7 @@
     const R = P2.listarPartidas().find(r => r.activa) || {};
     return `${htmlInforme(s)}<div class="card"><h2>👤 Cuenta y carreras</h2><p class="small">${conCuenta() ? `Has entrado como <b>${esc(COM.account().email || 'tu cuenta')}</b>.` : 'Juegas sin cuenta. Con una cuenta gratis, tus compras y tus carreras quedan a salvo.'}</p>
         <button class="btn full" data-act="guardarSalir">💾 Guardar y salir</button><button class="btn w full" data-act="carreras">🗂️ Mis carreras</button>
-        <button class="btn w full" data-act="cuenta">👤 ${conCuenta() ? 'Mi cuenta' : 'Crear cuenta o entrar'}</button><button class="btn w full" data-act="histVer">🎬 Ver la introducción</button><button class="btn w full" data-act="vista" data-v="premium">💎 Premium · Mis compras · Restaurar</button></div>${lab.length && false ? '' : ''}<div class="card"><h2>⚙️ Partida</h2>${kv('Carrera', esc(R.titulo || '—'))}${kv('Ranura', `${(R.n || 1)} de ${P2.ranurasMax()}`)}${kv('Semana', s.semana)}${kv('Patrimonio', eur(P2.patrimonio(s)))}${kv('Guardado', `versión ${s.saveVersion}${R.guardadoEn ? ` · ${esc(haceTxt(R.guardadoEn))}` : ''}`)}
+        <button class="btn w full" data-act="cuenta">👤 ${conCuenta() ? 'Mi cuenta' : 'Crear cuenta o entrar'}</button><button class="btn w full" data-act="histVer">🎬 Ver la introducción</button>${P2.IDIOMAS ? `<button class="btn w full" data-act="idioma">🌐 ${P2.LANG === 'en' ? 'Español' : 'English'}</button>` : ''}<button class="btn w full" data-act="vista" data-v="premium">💎 Premium · Mis compras · Restaurar</button></div>${lab.length && false ? '' : ''}<div class="card"><h2>⚙️ Partida</h2>${kv('Carrera', esc(R.titulo || '—'))}${kv('Ranura', `${(R.n || 1)} de ${P2.ranurasMax()}`)}${kv('Semana', s.semana)}${kv('Patrimonio', eur(P2.patrimonio(s)))}${kv('Guardado', `versión ${s.saveVersion}${R.guardadoEn ? ` · ${esc(haceTxt(R.guardadoEn))}` : ''}`)}
       <div class="sec">Copia de seguridad</div><p class="small">Copia este código para guardar la partida fuera del navegador.</p>
       <textarea id="codigo" readonly>${esc(btoa(unescape(encodeURIComponent(JSON.stringify(s)))))}</textarea>
       <textarea id="importar" placeholder="Pega aquí un código para cargarlo"></textarea>
@@ -922,6 +924,7 @@
         : P ? `<div class="marcador ${P.resultado}"><small>Jornada ${P.jornada} · ${P.local ? 'en casa' : 'fuera'}${P.cond ? ` · ${esc(P2.NOMBRE_COND[P.cond] || '')}` : ''}</small><b>${P.local ? 'Tu equipo' : esc(P.rival)} <span>${P.local ? P.gf : P.gc} - ${P.local ? P.gc : P.gf}</span> ${P.local ? esc(P.rival) : 'Tu equipo'}</b>${P.formato === 'sets' && P.detalle ? `<small>${esc(P.detalle)}</small>` : ''}` : ''}${P ? `
         <small>${{ titular: 'Titular', suplente: 'Sales desde el banquillo', banquillo: 'No juegas', lesionado: 'Lesionado/a', noConvocado: 'No convocado/a' }[P.rol] || ''}${P.nota != null ? ` · nota ${nf(P.nota)}` : ''}${P.formato === 'puntos' && P.detalle ? ` · ${esc(P.detalle)}` : P.goles && (!P.formato || P.formato === 'goles') ? ` · ⚽ ${P.goles === 1 ? '1 gol' : P.goles + ' goles'}` : P.goles && P.formato === 'sets' ? ` · 🎾 ${P.goles} aces` : ''}</small></div>` : ''}
       <div class="cambios">${filas || '<div class="cam"><span>Sin cambios en tus números</span></div>'}</div>
+      ${P && P.resultado === 'victoria' && P2.MONETIZATION.activa && !P2.bloqueoRewarded(s, 'primaDoble') ? rwBtn(s, 'primaDoble', {}, `Tu patrocinador duplica esta prima: +${eur(Math.min(P2.MONETIZATION.rewarded.primaDoble.maximo, s.ultimaPrima.x))}`) : ''}
       ${htmlBolsillo(s, R)}${(R.desgloses || []).map(d => desgPlegado(d, `${d.ic || '💶'} ${esc(d.titulo)} · ver en números`)).join('')}
       ${lineas.length ? `<div class="lineasRes">${lineas.map(linea).join('')}</div>` : ''}
       ${R.porque.length || R.ingresos.length || R.lineas.length > lineas.length ? `<details class="por"><summary>❓ ¿Por qué?</summary>${R.lineas.slice(3).map(linea).join('')}${R.porque.map(x => `<p>${esc(x)}</p>`).join('')}${R.ingresos.map(([x, v]) => kv(esc(x), `${v >= 0 ? '+' : '−'}${eur(Math.abs(v))}`)).join('')}</details>` : ''}
@@ -944,7 +947,8 @@
       ${R && R.look ? `<div class="quien">${caraDe(R)}</div>` : `<div class="grande peq">${v.ic}</div>`}<h2>${esc(v.titulo)}</h2>${v.texto ? `<p>${esc(v.texto)}</p>` : ''}
       ${v.ops.map(o => `<button class="resp ${o.prin ? 'prin' : ''}" data-act="decidir" data-id="${esc(o.id)}" ${o.bloqueo ? 'disabled' : ''}><b>${esc(o.n)}</b>
         <span class="ls">${o.ventaja ? `<span class="l"><i class="v">✓</i> ${esc(o.ventaja)}</span>` : ''}${o.coste ? `<span class="l"><i class="c">−</i> ${esc(o.coste)}</span>` : ''}${o.riesgo && o.riesgo !== 'Ninguno' && o.riesgo !== '—' ? `<span class="l"><i class="r">⚠</i> ${esc(o.riesgo)}</span>` : ''}</span>
-        ${o.ocupaSemana ? '<span class="ocupa">⏳ Ocupa la semana entera</span>' : ''}${o.bloqueo ? `<span class="bl">🔒 ${esc(o.bloqueo)}</span>` : ''}</button>${desgPlegado(o.desglose)}`).join('')}</div></div>`;
+        ${o.ocupaSemana ? '<span class="ocupa">⏳ Ocupa la semana entera</span>' : ''}${o.bloqueo ? `<span class="bl">🔒 ${esc(o.bloqueo)}</span>` : ''}</button>${desgPlegado(o.desglose)}`).join('')}
+      ${P2.MONETIZATION.activa && (P2.IMPREVISTOS_IDS || []).includes(s.pendiente.id) ? (s.rebaja && s.rebaja.id === s.pendiente.id ? '<p class="small rebajaOk">🏷️ Rebaja activa: si pagas, pagas la mitad.</p>' : P2.bloqueoRewarded(s, 'rebaja') ? '' : rwBtn(s, 'rebaja', {}, 'Ver un vídeo y pagar la mitad')) : ''}</div></div>`;
   }
   // ---- Celebraciones: hitos y novedades ----
   function htmlFiesta(s) {
@@ -1377,6 +1381,9 @@
   function premioRw(token) {
     const r = P2.aceptarRewarded(S, token); if (!r) return;
     ui.rwSesion = (ui.rwSesion || 0) + 1;
+    if (r.tipo === 'primaDoble') { ui.flash = `💰 Tu patrocinador duplica la prima: +${eur(r.x)}`; return; }
+    if (r.tipo === 'rebaja') { ui.flash = '🏷️ Rebaja conseguida: si pagas este imprevisto, pagas la mitad.'; return; }
+    if (r.tipo === 'negocioCampana') { ui.flash = '📣 Campaña lista: la semana que viene tu negocio ganará más.'; return; }
     ui.flash = r.tipo === 'cupon' ? `🏷️ Cupón listo: ${P2.producto(r.id).n} por ${eur(r.precio)}` : r.tipo === 'oferta' ? `🎁 Oferta: ${P2.producto(r.id).n} por ${eur(r.precio)} (antes ${eur(r.original)})` : r.tipo === 'energia' ? `⚡ +${r.ganado} de energía` : r.tipo === 'vida' ? `❤️ +1 vida (${r.vidas}/${P2.VIDAS.max})` : '🕶️ Gafas edición temporada desbloqueadas';
   }
   function resetUiPartida() { Object.assign(ui, { dinPrev: null, mudar: null, celes: [], pm: null, mj: null, rw: null, iap: null, iapCard: null, inter: false, nuevaCompra: null, fiestas: [], paso: null, mundo: false, desbloqueos: [], msg: '', vista: 'semana', borrarCar: null, ren: null }); }
@@ -1815,6 +1822,7 @@
         if (S) { if (P2.ponerLook(S, b.dataset.c, b.dataset.v)) guardarYPintar(); }
         else { const it = P2.itemLook(b.dataset.c, b.dataset.v); if (it && !it.req) { ui.look = Object.assign({}, ui.look, { [b.dataset.c]: b.dataset.v }); render(); } }
         break;
+      case 'idioma': { const l = P2.LANG === 'en' ? 'es' : 'en'; try { localStorage.setItem('dban_lang', l); } catch (_) { /* */ } if (S) P2.guardar(S); location.reload(); break; }   // portales: inglés ⇄ castellano
       case 'renombrarYo': { const n = (($('nombreP') || {}).value || '').trim().slice(0, 20); if (S && n) { S.nombre = n; ui.flash = `✅ Ahora te llamas ${n}.`; guardarYPintar(); } break; }
       case 'lookAzar': if ($('nombre')) ui.nombre = $('nombre').value; if (S) { S.look = P2.validarLook(P2.lookAzar()); guardarYPintar(); } else { ui.look = P2.validarLook(P2.lookAzar()); render(); } break;
       case 'elegir': S.eleccion = id; guardarYPintar(); break;

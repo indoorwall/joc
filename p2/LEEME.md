@@ -10,14 +10,15 @@ los partidos se simulan; tú decides qué haces cada semana y cómo respondes a 
 
 ## Inglés y portales (CrazyGames, GameDistribution, itch.io)
 
-- **Montar:** `node p2/build-portal.cjs --todas` deja en `dist/portales/` las versiones inglesas para cada portal,
-  con su `.zip`. Para GameDistribution: `--gd-id=TU_ID`.
+- **Montar:** `node p2/build-portal.cjs --todas` deja en `dist/portales/` un paquete por portal, con su `.zip`.
+  Cada paquete lleva **inglés y castellano**: empieza en el idioma del navegador y se cambia en Ajustes.
+  Para GameDistribution: `--gd-id=TU_ID`. Una sola lengua: `--lengua=en` o `--lengua=es`.
 - **Cómo subirlas:** [`docs/SUBIR_A_PORTALES.md`](../docs/SUBIR_A_PORTALES.md). Portadas, vídeos de muestra, capturas y
   textos de ficha están en `p2/portal/fichas/`.
 - **En los portales:**
   - sin pagos, cuenta ni nube: todo desbloqueado;
-  - ganas con los anuncios del portal (`p2/portal/portal.js`): vídeo con recompensa (mismos premios y límites del
-    juego) e intersticiales solo en pausas naturales;
+  - ganas con los anuncios del portal (`p2/portal/portal.js`): vídeos con recompensa (mismos premios y límites del
+    juego, más prima doble, rebaja de un imprevisto y campaña del negocio) e intersticiales solo en pausas naturales;
   - se entra a jugar directamente;
   - en CrazyGames el progreso se guarda con su módulo de datos;
   - itch.io va sin anuncios.
@@ -27,7 +28,7 @@ los partidos se simulan; tú decides qué haces cada semana y cómo respondes a 
     `en.json` siguiendo `p2/i18n/GUIA_TRADUCCION.md`.
   - Las palabras sueltas se traducen por sitio (`palabra@huella`), porque muchas son identificadores.
   - Las expresiones regulares que buscan texto están en `en_regex.json`.
-- **Pruebas:** `node tests/portales.test.cjs` (11 comprobaciones). Cubre: inglés sin huecos, SDK de CrazyGames y
+- **Pruebas:** `node tests/portales.test.cjs` (14 comprobaciones; también idiomas). Cubre: inglés sin huecos, SDK de CrazyGames y
   GameDistribution con su API (simulada), guardado, funcionamiento con bloqueador de anuncios y sin pagos.
 
 ## P2.8 · Dinero de la vida real
@@ -785,7 +786,7 @@ todas las combinaciones firman contrato; energía nunca negativa; sin decisiones
 
 ## 5. Pruebas
 
-`node tests/p2.test.cjs` (alrededor de un minuto; `--rapido` se salta la interfaz): **530 de 530 comprobaciones superadas**.
+`node tests/p2.test.cjs` (alrededor de un minuto; `--rapido` se salta la interfaz): **534 de 534 comprobaciones superadas**.
 
 - **Las de P2 y P2.1** (ver arriba).
 - **Nuevas de P2.2:**

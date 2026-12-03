@@ -423,7 +423,17 @@ function enClub(oferta = 'puerto', seed = 5) {
   check('Nunca altera las pruebas: no hay anuncio de energía antes de una prueba', P2.bloqueoRewarded(e2, 'energia') === 'No antes de las pruebas');
   const e3 = P2.nuevaPartida({ seed: 203 }); e3.p.energia = 20; e3.p.dinero = 5000; P2.encolar(e3, { tipo: 'suceso', id: 'masHoras' });
   check('Nunca durante una decisión: con una decisión pendiente no hay ningún anuncio (no se repite ni se cambia)', Object.keys(P2.REWARDED).every(k => P2.pedirRewarded(e3, k, { id: 'bici' }) === null));
-  check('Los anuncios nunca deshacen decisiones: solo dan cupón, oferta, energía, cosmético o una vida para repetir un minijuego', Object.keys(P2.REWARDED).join() === 'cupon,oferta,energia,temporada,vida,empresaBonus' && !RWC.empresaBonus.activo);
+  check('Los anuncios nunca deshacen decisiones: solo dan cupón, oferta, energía, cosmético, una vida, prima doble, rebaja de un imprevisto o campaña del negocio', Object.keys(P2.REWARDED).join() === 'cupon,oferta,energia,temporada,vida,primaDoble,rebaja,negocioCampana,empresaBonus' && !RWC.empresaBonus.activo);
+  {   // P2.9: los vídeos nuevos tienen límite y no deciden por ti
+    const s = P2.nuevaPartida({ seed: 90 }); s.semana = 20; s.p.dinero = 500; s.pendiente = { tipo: 'suceso', id: 'dentista' };
+    const t = P2.pedirRewarded(s, 'rebaja', {}); P2.aceptarRewarded(s, t.token);
+    check('P2.9: la rebaja por vídeo solo abarata pagar; la decisión sigue siendo tuya', s.pendiente && s.pendiente.id === 'dentista' && P2.vistaPendiente(s).ops.length === 2 && (P2.resolverDecision(s, 'pagar'), s.p.dinero === 500 - 110));
+    check('P2.9: la rebaja solo existe en un imprevisto', /imprevisto/.test(P2.bloqueoRewarded(Object.assign(P2.nuevaPartida({ seed: 91 }), { pendiente: { tipo: 'suceso', id: 'masHoras' } }), 'rebaja')));
+    const s2 = P2.nuevaPartida({ seed: 92 }); s2.semana = 10; s2.ultimaPrima = { semana: 9, x: 900 };
+    const d = s2.p.dinero, t2 = P2.pedirRewarded(s2, 'primaDoble', {}); P2.aceptarRewarded(s2, t2.token);
+    check('P2.9: la prima doble tiene máximo y no se repite hasta pasadas 3 semanas', s2.p.dinero === d + RWC.primaDoble.maximo && !!P2.bloqueoRewarded(s2, 'primaDoble'));
+    check('P2.9: la campaña del negocio necesita un negocio', /negocio/.test(P2.bloqueoRewarded(P2.nuevaPartida({ seed: 93 }), 'negocioCampana')));
+  }
   // Cupón de Tienda
   const c1 = P2.nuevaPartida({ seed: 204 }); c1.p.dinero = 100000; Object.assign(c1.hitos, { contrato: 2, titular: 3, empresa: 4, rentable: 5, inversion2: 6 });
   check('Descuento con máximo: 10 % de 32.000 € se queda en el máximo configurado', P2.descuentoCupon(32000) === RWC.cupon.maximo && P2.descuentoCupon(5200) === 520);

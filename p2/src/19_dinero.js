@@ -203,6 +203,9 @@
     if (V.alquiler && (s.fase === 'club' || s.fase === 'amateur' || s.fase === 'retirado')) { s.p.dinero -= V.alquiler; s.acum.gastos += V.alquiler; R.ingresos.push([`Alquiler (${V.n})`, -V.alquiler]); }
     if (V.energia) s.p.energia = clamp(s.p.energia + V.energia, 0, CFG.energia.max);
     if (V.marca && P2.sumarMarca) P2.sumarMarca(s, V.marca);
+    // Campaña para tu negocio (vídeo opcional): +25 % del beneficio de esta semana en la caja
+    const Mon = P2.monEstado && P2.monEstado(s), Cc = P2.MONETIZATION.rewarded.negocioCampana;
+    if (Mon && Mon.campana === s.semana && s.negocios.length) { const n = s.negocios[0], b = Math.min(Cc.maximo, Math.round(Math.max(0, (n.ultimo || {}).beneficio || 0) * Cc.pct)); if (b > 0) { n.caja += b; R.lineas.push(['📣', `La campaña patrocinada atrae clientes: +${eur(b)} en la caja de tu negocio.`, 'bien']); } Mon.campana = null; }
     // Agente: con una agencia grande, más clubes preguntan por ti
     const A = agenteDe(s);
     if (A && A.interes && s.fase === 'club') s.interes = clamp((s.interes || 0) + A.interes, 0, 100);
@@ -260,8 +263,10 @@
 
   // ---------- Imprevistos: con colchón se pagan; sin él, se nota ----------
   const colTxt = s => { const c = colchon(s); return c == null ? `Tienes ${eur(s.p.dinero)}.` : `Tienes ${eur(s.p.dinero)} (aguantas ${c} ${c === 1 ? 'semana' : 'semanas'} sin ingresos).`; };
-  const sinDinero = x => s => (s.p.dinero < x ? `Tienes ${eur(s.p.dinero)}` : null);
-  const pagar = (s, x, R) => { s.p.dinero -= x; s.acum.gastos += x; };
+  const sinDinero = x => s => (s.p.dinero < conRebaja(s, x) ? `Tienes ${eur(s.p.dinero)}` : null);
+  // Rebaja por vídeo (opcional): en el imprevisto que estás decidiendo, pagas la mitad
+  const conRebaja = (s, x) => (s.rebaja && s.pendiente && s.rebaja.id === s.pendiente.id ? Math.round(x * (1 - P2.MONETIZATION.rewarded.rebaja.pct)) : x);
+  const pagar = (s, x, R) => { const y = conRebaja(s, x); if (y !== x) s.rebaja = null; s.p.dinero -= y; s.acum.gastos += y; };
   const IMPREVISTOS = [
     { id: 'movilRoto', fases: ['barrio', 'pruebas', 'amateur', 'club'], enfria: 30, peso: () => 0.6, ic: '📱', titulo: 'Se te rompe el móvil',
       texto: s => `Pantalla rota y no enciende. Reparación: 120 €. ${colTxt(s)}`,
@@ -348,6 +353,7 @@
       { id: 'no', n: 'Decirle que no', ventaja: 'Tu dinero, seguro', coste: '−6 con Iker', riesgo: 'Ninguno', tags: ['seguro', 'dinero'], fx: s => { rel(s, 'iker', -6, 'No le prestaste dinero'); return 'Lo entiende… o eso dice.'; } },
     ] };
 
+  P2.IMPREVISTOS_IDS = IMPREVISTOS.map(E => E.id);
   const ultimoImprevisto = s => Math.max(-99, ...IMPREVISTOS.map(x => s.sucesosVistos[x.id] ?? -99));
   for (const E of IMPREVISTOS) { const c = E.cond || (() => true); E.cond = s => s.semana >= 5 && s.semana - ultimoImprevisto(s) >= 8 && c(s); }
   for (const E of IMPREVISTOS.concat(CLUB)) P2.SUCESOS.push(Object.assign({ ambito: 'carrera', cond: () => true }, E, { tags: ['dinero'] }));

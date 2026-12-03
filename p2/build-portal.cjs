@@ -1,7 +1,7 @@
 // Monta el juego para portales de juegos web (CrazyGames, GameDistribution, itch.io), en inglés o castellano.
-//   node p2/build-portal.cjs --plataforma=crazygames [--lengua=en] [--gd-id=XXXX]
-//   node p2/build-portal.cjs --todas            → todas las plataformas en inglés
-// Sale en dist/portales/<plataforma>-<lengua>/index.html y un .zip listo para subir.
+//   node p2/build-portal.cjs --plataforma=crazygames [--lengua=multi|en|es] [--gd-id=XXXX]   (multi: inglés y castellano en un archivo)
+//   node p2/build-portal.cjs --todas            → todas las plataformas, en inglés y castellano
+// Sale en dist/portales/<plataforma>/index.html (o <plataforma>-<lengua> si es una sola) y un .zip listo para subir.
 // Diferencias con el prototipo (p2/build.cjs):
 //   - Sin comercio, cuenta ni nube: todo el contenido desbloqueado; sin Premium ni compras con dinero real.
 //   - Anuncios del portal (p2/portal/portal.js) en lugar de los simulados.
@@ -31,9 +31,9 @@ function ingles(src) {
     .replace(/\$\{([^{}]+)\} €/g, (_, e) => '€${' + e + '}');   // «${x} €» pegado en el código → «€x»   // cifras sueltas sin texto (no las ve el extractor)   // en inglés no se abren exclamaciones ni preguntas
 }
 
-function montar(plataforma, lengua = 'en', opc = {}) {
-  if (!PLATAFORMAS.includes(plataforma)) throw new Error(`Plataforma desconocida: ${plataforma}`);
-  const dic = diccionario(lengua), faltan = [];
+// El juego (JS) en una lengua: preámbulo del portal + módulos (traducidos) + ajustes de monetización
+function juego(plataforma, lengua, opc, faltan) {
+  const dic = diccionario(lengua);
   const modulos = T.archivos().map(f => {
     let src = fs.readFileSync(path.join(SRC, f), 'utf8');
     if (dic) src = ingles(T.traducir(f, src, dic, faltan));
@@ -49,36 +49,53 @@ else { P2.MONETIZATION.interstitial.minutosEntre = 4; P2.MONETIZATION.interstiti
 // Pausa natural cada 6 semanas (el portal decide si hay anuncio y respeta su propia frecuencia)
 (function () { const jugar = P2.jugarSemana; P2.jugarSemana = function (s, a, o) { const R = jugar.apply(this, arguments); try { if (R && P2.PORTAL.id !== 'itch' && s.semana % 6 === 0 && !s.pendiente) { const m = P2.monEstado(s); if (!m.intersticialPend) m.intersticialPend = 'pausa'; } const h = P2.HITOS.filter(x => s.hitos[x.id]).length; P2.PORTAL.progreso(100 * h / P2.HITOS.length); } catch (_) { /* */ } return R; }; })();
 `;
+  return `${pre}\n${modulos}\n${post}`;
+}
+
+// lengua: 'en', 'es' o 'multi' (las dos en un archivo: se elige por el navegador o por Ajustes; solo se ejecuta una)
+function montar(plataforma, lengua = 'multi', opc = {}) {
+  if (!PLATAFORMAS.includes(plataforma)) throw new Error(`Plataforma desconocida: ${plataforma}`);
+  const faltan = [], lenguas = lengua === 'multi' ? ['en', 'es'] : [lengua];
+  const js = lengua === 'multi'
+    ? `var __L = (function () { try { var l = localStorage.getItem('dban_lang'); if (l === 'es' || l === 'en') return l; } catch (e) { /* */ } return /^es/i.test(navigator.language || '') ? 'es' : 'en'; })();
+document.documentElement.lang = __L; document.title = __L === 'es' ? ${JSON.stringify(TITULO.es)} : ${JSON.stringify(TITULO.en)};
+var __a = document.getElementById('arranque'); if (__a) __a.textContent = __L === 'es' ? 'Cargando…' : 'Loading…';
+window.__JUEGO = {
+${lenguas.map(l => `${l}: function () {\n${juego(plataforma, l, opc, faltan)}\n}`).join(',\n')}
+};
+window.__JUEGO[__L](); P2.IDIOMAS = ${JSON.stringify(lenguas)};`
+    : juego(plataforma, lengua, opc, faltan);
   const css = fs.readFileSync(path.join(SRC, 'estilo.css'), 'utf8') + `
 /* Portales: sin cuenta, Premium ni informe de pruebas */
 body [data-act="cuenta"], body [data-act="tiendaTab"][data-v="premium"], body [data-act="vista"][data-v="premium"], body #informeTest, body .iapCard, body [data-act="carMas"], body [data-act="pmCuenta"], body .lab { display: none !important; }
 body .tiendaTabs { grid-template-columns: repeat(2, 1fr); }
 body { -webkit-user-select: none; user-select: none; } input, textarea { -webkit-user-select: text; user-select: text; }
 `;
-  const L = lengua === 'en';
+  const L1 = lengua === 'multi' ? 'en' : lengua;
   let html = fs.readFileSync(path.join(SRC, 'plantilla.html'), 'utf8')
     .replace(/<!--[\s\S]*?-->\n?/, '')
-    .replace('<html lang="es">', `<html lang="${lengua}">`)
-    .replace(/<title>[^<]*<\/title>/, `<title>${TITULO[lengua]}</title>`)
+    .replace('<html lang="es">', `<html lang="${L1}">`)
+    .replace(/<title>[^<]*<\/title>/, `<title>${TITULO[L1]}</title>`)
     .replace('<head>', `<head>\n${SDK_HEAD[plataforma] || ''}`)
     .replace('/*CSS*/', () => css)
-    .replace('/*JS*/', () => `${pre}\n${modulos}\n${post}`)
+    .replace('/*JS*/', () => js)
     .replace("P2.arrancar(); document.getElementById('main').dataset.ok = '1';",
-      "P2.PORTAL.listo.then(function () { return P2.PORTAL.cargarDatos(function () { return Object.keys(localStorage).length ? [] : [P2.CFG.claveGuardado, P2.CFG.claveGuardado + '_partidas']; }); }).then(function () { P2.PORTAL.cargaFin(); P2.arrancar(); document.getElementById('main').dataset.ok = '1'; });");
-  if (L) html = html.replace('Cargando…', 'Loading…').replace('El juego no ha podido arrancar: ', 'The game could not start: ');
-  const dir = path.join(ROOT, 'dist', 'portales', `${plataforma}-${lengua}`);
+      "P2.PORTAL.listo.then(function () { return P2.PORTAL.cargarDatos(function () { return Object.keys(localStorage).filter(function (k) { return /^del_barrio/.test(k); }).length ? [] : [P2.CFG.claveGuardado, P2.CFG.claveGuardado + '_partidas']; }); }).then(function () { P2.PORTAL.cargaFin(); P2.arrancar(); document.getElementById('main').dataset.ok = '1'; });");
+  if (L1 === 'en') html = html.replace('Cargando…', 'Loading…').replace('El juego no ha podido arrancar: ', 'The game could not start: ');
+  const nombre = lengua === 'multi' ? plataforma : `${plataforma}-${lengua}`;
+  const dir = path.join(ROOT, 'dist', 'portales', nombre);
   fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'index.html'), html);
-  const zip = path.join(ROOT, 'dist', 'portales', `${plataforma}-${lengua}.zip`);
+  const zip = path.join(ROOT, 'dist', 'portales', `${nombre}.zip`);
   fs.rmSync(zip, { force: true });
   try { execSync(`cd "${dir}" && zip -q -9 "${zip}" index.html`); } catch (_) { /* sin zip: queda la carpeta */ }
-  console.log(`${path.relative(ROOT, dir)}/index.html: ${Math.round(html.length / 1024)} KB${dic ? ` · ${faltan.length} textos sin traducir` : ''}`);
+  console.log(`${path.relative(ROOT, dir)}/index.html: ${Math.round(html.length / 1024)} KB · ${lenguas.join('+')} · ${faltan.length} textos sin traducir`);
   return { dir, faltan };
 }
 
 if (require.main === module) {
   const a = Object.fromEntries(process.argv.slice(2).map(x => x.replace(/^--/, '').split('=')));
-  if ('todas' in a) for (const p of PLATAFORMAS) montar(p, a.lengua || 'en', { gdId: a['gd-id'] });
-  else montar(a.plataforma || 'crazygames', a.lengua || 'en', { gdId: a['gd-id'] });
+  if ('todas' in a) for (const p of PLATAFORMAS) montar(p, a.lengua || 'multi', { gdId: a['gd-id'] });
+  else montar(a.plataforma || 'crazygames', a.lengua || 'multi', { gdId: a['gd-id'] });
 }
 module.exports = { montar, PLATAFORMAS };

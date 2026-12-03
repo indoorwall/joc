@@ -370,6 +370,7 @@
     if (juega && resultado === 'victoria' && O.primaVictoria && !s.primasCobradas[clave]) {
       prima = Math.round(O.primaVictoria * (1 - CFG.club.impuesto) * (1 - (s.agente ? s.comisionAgente || 0 : 0)));   // tu representante se lleva su parte
       s.primasCobradas[clave] = prima; P.dinero += prima; s.acum.primas += prima; s.acum.impuestos += O.primaVictoria - prima;
+      s.ultimaPrima = { semana: s.semana, x: prima };   // para el vídeo opcional «prima doble»
     }
     // Mejora con los entrenamientos del club
     s.ayudaCompanero = 0;

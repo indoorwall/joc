@@ -29,7 +29,11 @@
       energia: { activo: true, cantidad: 10, umbral: 35, cadaSemanas: 8 },   // con +15 cada 6 semanas, verlos todos daba +3 de nivel y +7 % de patrimonio: demasiado
       temporada: { activo: true },
       vida: { activo: true, cadaSemanas: 4, porTemporada: 3 },   // +1 vida para repetir un minijuego (nunca deshace decisiones). Sin farm: 1 cada 4 semanas, 3 por temporada
-      empresaBonus: { activo: false, mult: 1.25 },   // futuro: cobrar ingresos offline con bonus. Aún no hay ingresos offline
+      empresaBonus: { activo: false, mult: 1.25 },
+      // P2.9 · más vídeos opcionales, todos con límite y con alternativa sin vídeo
+      primaDoble: { activo: true, cadaSemanas: 3, maximo: 300 },            // tras ganar un partido con prima: tu patrocinador la duplica
+      rebaja: { activo: true, cadaSemanas: 8, pct: 0.5 },                   // en un imprevisto: pagas la mitad
+      negocioCampana: { activo: true, cadaSemanas: 4, pct: 0.25, maximo: 400 },   // campaña para tu negocio: +25 % del beneficio de la semana   // futuro: cobrar ingresos offline con bonus. Aún no hay ingresos offline
     },
     iap: { maxPorSesion: 2, semanasEntre: 4, entregarCosmeticos: false, minutosFounder: 25, momentoValido: 3 },
     interstitial: { activo: true, minutosEntre: 12, momentos: ['finTemporada', 'finCapitulo'] },
@@ -42,6 +46,9 @@
     energia: { ic: '⚡', n: 'Recuperación patrocinada', d: c => `+${c.cantidad} de energía` },
     temporada: { ic: '🕶️', n: 'Cosmético de temporada', d: () => 'Gafas edición temporada (solo estética)' },
     vida: { ic: '❤️', n: 'Vida extra', d: () => '+1 vida para repetir el minijuego' },
+    primaDoble: { ic: '💰', n: 'Prima doble', d: c => `Tu patrocinador duplica la prima de tu victoria (máximo ${eur(c.maximo)})` },
+    rebaja: { ic: '🏷️', n: 'Rebaja', d: () => 'Pagas la mitad de este imprevisto' },
+    negocioCampana: { ic: '📣', n: 'Campaña para tu negocio', d: c => `+${Math.round(c.pct * 100)} % del beneficio de tu negocio la próxima semana (máximo ${eur(c.maximo)})` },
     empresaBonus: { ic: '💼', n: 'Bonus de empresa', d: c => `Cobrar ×${c.mult} lo generado fuera de la partida (futuro)` },
   };
 
@@ -141,7 +148,8 @@
   function bloqueoRewarded(s, tipo, data = {}) {
     if (!activa()) return 'Desactivado';
     const C = MONETIZATION.rewarded[tipo]; if (!C || !C.activo) return 'Desactivado';
-    if (s.pendiente) return 'Antes, decide lo pendiente en «Jugar»';   // nunca durante una decisión (ni para cambiarla)
+    if (tipo === 'rebaja') { if (!(s.pendiente && s.pendiente.tipo === 'suceso' && (P2.IMPREVISTOS_IDS || []).includes(s.pendiente.id))) return 'Solo en un imprevisto'; if (s.rebaja && s.rebaja.id === s.pendiente.id) return 'Ya tienes la rebaja'; }
+    else if (s.pendiente) return 'Antes, decide lo pendiente en «Jugar»';   // nunca durante una decisión (ni para cambiarla)
     const u = M(s).ultimo[tipo];
     if (C.cadaSemanas && u != null && s.semana - u < C.cadaSemanas) return `Otra vez en ${C.cadaSemanas - (s.semana - u)} ${C.cadaSemanas - (s.semana - u) === 1 ? 'semana' : 'semanas'}`;
     if (tipo === 'cupon') {
@@ -158,6 +166,8 @@
       if (s.p.energia >= P2.CFG.energia.max) return 'Ya estás a tope';
     }
     if (tipo === 'temporada') { const t = M(s).temporadaPremio; if (!t || t.extra) return 'No disponible'; }
+    if (tipo === 'primaDoble') { const u = s.ultimaPrima; if (!u || u.semana !== s.semana - 1 || u.doblada || !(u.x > 0)) return 'Solo justo después de ganar con prima'; }
+    if (tipo === 'negocioCampana') { if (!s.negocios.length) return 'Necesitas un negocio'; if (M(s).campana === s.semana) return 'Ya tienes la campaña'; }
     if (tipo === 'vida' && P2.vidas(s).n >= P2.VIDAS.max) return 'Ya tienes todas las vidas';
     if (tipo === 'vida' && C.porTemporada && P2.vidasAnuncioTemporada(s) >= C.porTemporada) return 'Ya no hay más vidas por anuncio esta temporada';
     return null;
@@ -188,6 +198,9 @@
     }
     if (p.tipo === 'energia') { const antes = s.p.energia; s.p.energia = clamp(s.p.energia + C.cantidad, 0, P2.CFG.energia.max); r = { tipo: 'energia', ganado: s.p.energia - antes }; }
     if (p.tipo === 'vida') { const v = P2.vidas(s); v.n = Math.min(P2.VIDAS.max, v.n + 1); P2.anotarVidaAnuncio(s); r = { tipo: 'vida', vidas: v.n }; }
+    if (p.tipo === 'primaDoble') { const x = Math.min(C.maximo, s.ultimaPrima.x); s.ultimaPrima.doblada = true; s.p.dinero += x; s.acum.patrocinio += x; r = { tipo: 'primaDoble', x }; }
+    if (p.tipo === 'rebaja') { s.rebaja = { id: s.pendiente.id, semana: s.semana }; r = { tipo: 'rebaja' }; }
+    if (p.tipo === 'negocioCampana') { M(s).campana = s.semana; r = { tipo: 'negocioCampana' }; }
     if (p.tipo === 'temporada') { m.temporadaPremio.extra = true; s.lookDesbloqueos = Array.from(new Set((s.lookDesbloqueos || []).concat('gafas:temporada'))); r = { tipo: 'temporada', look: 'gafas:temporada' }; }
     if (!r) return null;
     m.ultimo[p.tipo] = s.semana;
