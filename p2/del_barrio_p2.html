@@ -1042,6 +1042,7 @@ details.mercado summary { display: flex; flex-direction: column; gap: 2px; curso
   .pant > h1 { font-size: 19px; }
 }
 @media (max-width: 340px) { .hwho b { font-size: 16px; } .dinero { font-size: 15px; padding: 5px 9px; } }
+.nombreP { display: flex; gap: 8px; margin-top: 8px; } .nombreP input { flex: 1; min-width: 0; font: inherit; padding: 10px 12px; border-radius: 12px; border: 2px solid var(--line); }
 
 </style>
 </head>
@@ -3604,7 +3605,7 @@ globalThis.P2C = P2C;
   const entero = (s, a, b) => Math.floor(entre(s, a, b + 1));
   const azar = (s, l) => l[Math.floor(rnd(s) * l.length)];
   const fmt = n => Math.round(n).toLocaleString('es-ES');
-  const eur = n => `${n < 0 ? '−' : ''}${fmt(Math.abs(n))} €`;
+  const eur = n => (P2.LANG === 'en' ? `${n < 0 ? '−' : ''}€${fmt(Math.abs(n))}` : `${n < 0 ? '−' : ''}${fmt(Math.abs(n))} €`);   // inglés: €1,234
   const signo = n => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n));
   const nf = n => (Math.round(n * 10) / 10).toLocaleString('es-ES');
   const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -10084,7 +10085,7 @@ globalThis.P2C = P2C;
         <button class="btn w full" data-act="premioVisto">Vale</button></div>`;
     }
     if (P2.MONETIZATION.activa && !P2.bloqueoRewarded(s, 'energia')) h += `<div class="card rwCard"><b>⚡ Vas justo de energía</b><p class="small">Descansar sigue siendo la opción de siempre. Si quieres, una vez cada ${P2.MONETIZATION.rewarded.energia.cadaSemanas} semanas:</p>${rwBtn(s, 'energia', { contexto: 'inicio' }, `Recuperación patrocinada: +${P2.MONETIZATION.rewarded.energia.cantidad} energía`)}</div>`;
-    if (!ui.iapCard && !(COM && COM.isMinor())) { const I = P2.ofertaIapAhora(s, ui.iapSesion || 0); if (I) { P2.marcarIapMostrado(s, I.id); ui.iapCard = I.id; ui.iapSesion = (ui.iapSesion || 0) + 1; P2.guardar(s); } }
+    if (!ui.iapCard && !P2.PORTAL && !(COM && COM.isMinor())) { const I = P2.ofertaIapAhora(s, ui.iapSesion || 0); if (I) { P2.marcarIapMostrado(s, I.id); ui.iapCard = I.id; ui.iapSesion = (ui.iapSesion || 0) + 1; P2.guardar(s); } }
     if (ui.iapCard) h += htmlIapCard(s, ui.iapCard, 'momento');
     return h;
   }
@@ -10643,7 +10644,7 @@ globalThis.P2C = P2C;
         return `<button class="lk ${puesto ? 'sel' : ''}" data-act="look" data-c="${cap}" data-v="${it.id}" ${bl ? 'disabled' : ''} aria-pressed="${puesto}">${P2.avatarSVG(sv, Object.assign({}, L, { [cap]: it.id }), vista)}<b>${esc(it.n)}</b>${bl ? `<span>🔒 ${esc(bl)}</span>` : ''}</button>`; }).join('')}</div>`;
   }
   function htmlPersonaje(s) {
-    return `<div class="card perfilTop">${escena(s, true)}<h2>🧍 ${esc(s.nombre)}</h2></div><div class="card">${htmlEditor(s, s.look)}</div><div class="card">${htmlTresVariables(s)}</div>${htmlCosas(s)}`;
+    return `<div class="card perfilTop">${escena(s, true)}<h2>🧍 ${esc(s.nombre)}</h2><div class="fila nombreP"><input id="nombreP" maxlength="20" value="${esc(s.nombre)}" aria-label="Tu nombre"><button class="btn w" data-act="renombrarYo">✏️ Cambiar nombre</button></div></div><div class="card">${htmlEditor(s, s.look)}</div><div class="card">${htmlTresVariables(s)}</div>${htmlCosas(s)}`;
   }
   // Momentos clave (minijuegos) y tu camino: lo que el juego recuerda de tu carrera
   function htmlMomentosHistoria(s) {
@@ -11248,6 +11249,12 @@ globalThis.P2C = P2C;
   const hayCarreras = () => P2.listarPartidas().some(r => r.existe);
   const conCuenta = () => !!(comercio() && !COM.isGuest());
   const nubeAuto = () => { try { return almacen.getItem('dban_nube_auto') !== '0'; } catch (_) { return true; } };
+  // Recompensa de un anuncio (simulado o del portal): la da el juego, con sus límites de siempre
+  function premioRw(token) {
+    const r = P2.aceptarRewarded(S, token); if (!r) return;
+    ui.rwSesion = (ui.rwSesion || 0) + 1;
+    ui.flash = r.tipo === 'cupon' ? `🏷️ Cupón listo: ${P2.producto(r.id).n} por ${eur(r.precio)}` : r.tipo === 'oferta' ? `🎁 Oferta: ${P2.producto(r.id).n} por ${eur(r.precio)} (antes ${eur(r.original)})` : r.tipo === 'energia' ? `⚡ +${r.ganado} de energía` : r.tipo === 'vida' ? `❤️ +1 vida (${r.vidas}/${P2.VIDAS.max})` : '🕶️ Gafas edición temporada desbloqueadas';
+  }
   function resetUiPartida() { Object.assign(ui, { dinPrev: null, mudar: null, celes: [], pm: null, mj: null, rw: null, iap: null, iapCard: null, inter: false, nuevaCompra: null, fiestas: [], paso: null, mundo: false, desbloqueos: [], msg: '', vista: 'semana', borrarCar: null, ren: null }); }
   // ---- Copia en la nube ----
   async function nubeSubir() { const r = await COM.putSaves(P2.exportarPartidas()); P2.limpiarBorradas(r.borradas || []); return r; }
@@ -11586,7 +11593,7 @@ globalThis.P2C = P2C;
   }
   // Insignias y vitrina (lo que se ve de las compras en el juego)
   // Insignias (junto a tu semana; como mucho 3) y vitrina: datos en 19_packs.js. La de prensa llega por código promocional.
-  const insignias = () => P2.INSIGNIAS_PACK.filter(([k]) => P2.premiumOk(k)).concat(P2.tieneEnt('cosmetic.press_badge') ? [['', '📰', 'Prensa']] : []).slice(0, 3)
+  const insignias = () => P2.PORTAL ? '' : P2.INSIGNIAS_PACK.filter(([k]) => P2.premiumOk(k)).concat(P2.tieneEnt('cosmetic.press_badge') ? [['', '📰', 'Prensa']] : []).slice(0, 3)
     .map(([, ic, n]) => `<span class="insignia" title="Insignia ${n}" aria-label="Insignia ${n}">${ic}</span>`).join('');
   const vitrina = () => P2.VITRINA_PACK.filter(([k]) => P2.premiumOk(k)).concat(P2.tieneEnt('cosmetic.press_badge') ? [['', '📰', 'Acreditación de prensa']] : []);
   function equiparPack(sku) { if (S) P2.equiparPack(S, sku); }
@@ -11615,9 +11622,10 @@ globalThis.P2C = P2C;
       relaciones: htmlRelaciones, tienda: htmlTienda, patrimonio: htmlPatrimonio, historia: htmlHistoria, inversiones: htmlInversiones, premium: htmlTienda }[ui.vista]
       || (P2.UIX && P2.UIX.vistas[ui.vista] ? s => P2.UIX.vistas[ui.vista](s, HX) : () => '');
     // Anuncio obligatorio simulado: solo en transiciones grandes, nunca durante una decisión ni tras comprar
-    if (ui.vista === 'semana' && !ui.inter && !ui.nuevaCompra && !ui.mundo && !ui.mj && !ui.paso && !cele && !ui.cu && !(ui.pm && (ui.pm.sku || ui.pm.paso)) && P2.intersticialAhora(S)) { ui.inter = true; P2.intersticialMostrado(S); P2.guardar(S); }
+    if (ui.vista === 'semana' && !ui.inter && !ui.nuevaCompra && !ui.mundo && !ui.mj && !ui.paso && !cele && !ui.cu && !(ui.pm && (ui.pm.sku || ui.pm.paso)) && P2.intersticialAhora(S)) { P2.intersticialMostrado(S); P2.guardar(S); if (P2.PORTAL) P2.PORTAL.interstitial().then(() => { P2.intersticialContinuar(S); P2.guardar(S); }); else ui.inter = true; }
     const capa = ui.cu ? htmlCuCapa() : ui.pm && (ui.pm.sku || ui.pm.paso) ? htmlPmCapa(S) : ui.rw ? htmlRw(S) : ui.iap ? htmlIapModal(S) : ui.nuevaCompra ? htmlNuevaCompra() : ui.inter ? htmlInter(S) : P2.monEstado(S).deseoAviso && !ui.nuevaCompra ? htmlDeseoAviso(S) : '';
-    const mundo = ui.mundo ? htmlMundo(S) : '';
+    const mundo = (ui.mundo ? htmlMundo(S) : '') + (ui.cargandoAnuncio ? '<div class="overlay"><div class="modal"><h2>📺</h2><p>Cargando anuncio…</p></div></div>' : '');
+    if (P2.PORTAL) { P2.PORTAL.gameplay(!ui.cargandoAnuncio); if (cele && !cele.__feliz && /contrato|titulo|capitulo|ascenso/.test(cele.tipo || '')) { cele.__feliz = true; P2.PORTAL.feliz(); } }
     $('main').innerHTML = cele ? htmlCele(S, cele) : (ui.flash ? `<div class="flash">${esc(ui.flash)}</div>` : '') + V(S) + capa + mundo;
     ui.flash = '';
     $('main').classList.remove('conBoton');
@@ -11683,6 +11691,7 @@ globalThis.P2C = P2C;
         if (S) { if (P2.ponerLook(S, b.dataset.c, b.dataset.v)) guardarYPintar(); }
         else { const it = P2.itemLook(b.dataset.c, b.dataset.v); if (it && !it.req) { ui.look = Object.assign({}, ui.look, { [b.dataset.c]: b.dataset.v }); render(); } }
         break;
+      case 'renombrarYo': { const n = (($('nombreP') || {}).value || '').trim().slice(0, 20); if (S && n) { S.nombre = n; ui.flash = `✅ Ahora te llamas ${n}.`; guardarYPintar(); } break; }
       case 'lookAzar': if ($('nombre')) ui.nombre = $('nombre').value; if (S) { S.look = P2.validarLook(P2.lookAzar()); guardarYPintar(); } else { ui.look = P2.validarLook(P2.lookAzar()); render(); } break;
       case 'elegir': S.eleccion = id; guardarYPintar(); break;
       // Un toque juega la semana
@@ -11744,12 +11753,11 @@ globalThis.P2C = P2C;
       case 'deseoTienda': { const a = P2.monEstado(S).deseoAviso; P2.monEstado(S).deseoAviso = null; if (a) ui.cat = P2.producto(a.id).cat; irA('tienda'); break; }
       case 'deseoLuego': P2.monEstado(S).deseoAviso = null; guardarYPintar(); break;
       // Anuncios con recompensa (simulados): nada se entrega hasta «Simular anuncio y aceptar»
-      case 'rw': { const p = P2.pedirRewarded(S, b.dataset.t, { id: b.dataset.id || undefined, contexto: ui.vista }); if (p) { ui.rw = p; guardarYPintar(); } break; }
+      case 'rw': { const p = P2.pedirRewarded(S, b.dataset.t, { id: b.dataset.id || undefined, contexto: ui.vista }); if (!p) break;
+        if (P2.PORTAL) { ui.cargandoAnuncio = true; render(); P2.PORTAL.rewarded().then(ok => { ui.cargandoAnuncio = false; if (ok) premioRw(p.token); else { P2.cancelarRewarded(S); ui.flash = '📺 No hay ningún anuncio disponible ahora. Inténtalo en un rato.'; } guardarYPintar(); }); break; }   // portales: anuncio real
+        ui.rw = p; guardarYPintar(); break; }
       case 'rwNo': P2.cancelarRewarded(S); ui.rw = null; guardarYPintar(); break;
-      case 'rwOk': { const r = ui.rw && P2.aceptarRewarded(S, ui.rw.token); ui.rw = null;
-        if (r) { ui.rwSesion = (ui.rwSesion || 0) + 1;
-          ui.flash = r.tipo === 'cupon' ? `🏷️ Cupón listo: ${P2.producto(r.id).n} por ${eur(r.precio)}` : r.tipo === 'oferta' ? `🎁 Oferta: ${P2.producto(r.id).n} por ${eur(r.precio)} (antes ${eur(r.original)})` : r.tipo === 'energia' ? `⚡ +${r.ganado} de energía` : r.tipo === 'vida' ? `❤️ +1 vida (${r.vidas}/${P2.VIDAS.max})` : '🕶️ Gafas edición temporada desbloqueadas'; }
-        guardarYPintar(); break; }
+      case 'rwOk': { const tk = ui.rw && ui.rw.token; ui.rw = null; if (tk) premioRw(tk); guardarYPintar(); break; }
       case 'premioVisto': { const tp = P2.monEstado(S).temporadaPremio; if (tp) tp.visto = true; guardarYPintar(); break; }
       // Compras con dinero real: SOLO prueba de intención. Nunca hay checkout ni cargo
       case 'iap': if (P2.iapClic(S, id)) { ui.pm = Object.assign(ui.pm || { tab: 'destacados' }, { sku: OLD_IAP[id] || id, paso: null, error: null, consent: false }); ui.inter = false; comercio() && COM.track('product_view', { sku: ui.pm.sku, source: 'oferta' }); guardarYPintar(); } break;
@@ -11832,6 +11840,11 @@ globalThis.P2C = P2C;
 
   function arrancar() {
     try { S = P2.cargar(); } catch (_) { S = null; }
+    // Portales: se entra a jugar directamente (sin pantallas previas). Nombre y aspecto, desde tu cara en la cabecera
+    if (!S && P2.PORTAL && !(P2.listarPartidas() || []).some(x => x.existe)) {
+      S = P2.nuevaPartida({ nombre: 'Alex', look: ui.look, sueno: 'primera', introVista: true }); ui.historia = null; ui.histHecha = true;
+      ui.flash = '👋 Toca tu cara (arriba a la izquierda) para cambiar tu nombre y tu aspecto.'; P2.guardar(S);
+    }
     document.addEventListener('click', alPulsar);
     // Telemetría: cuántas veces se abre «¿Por qué ha pasado esto?» y respuestas escritas del informe
     document.addEventListener('toggle', e => { const d = e.target; if (S && d.matches && d.matches('details.por') && d.open && /Por qué|Cómo se/.test(d.textContent)) { P2.tele(S, 'porque', {}); P2.guardar(S); } }, true);

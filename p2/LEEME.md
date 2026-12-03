@@ -8,6 +8,28 @@ los partidos se simulan; tú decides qué haces cada semana y cómo respondes a 
 - Duración prevista del capítulo: unas 35–40 semanas de juego (estimación: 20–30 minutos; no lo he cronometrado con personas).
 - Sin anuncios, compras, cuentas, servidor ni IA externa. Clubes, marcas y lugares ficticios; importes de juego.
 
+## Inglés y portales (CrazyGames, GameDistribution, itch.io)
+
+- **Montar:** `node p2/build-portal.cjs --todas` deja en `dist/portales/` las versiones inglesas para cada portal,
+  con su `.zip`. Para GameDistribution: `--gd-id=TU_ID`.
+- **Cómo subirlas:** [`docs/SUBIR_A_PORTALES.md`](../docs/SUBIR_A_PORTALES.md). Portadas, vídeos de muestra, capturas y
+  textos de ficha están en `p2/portal/fichas/`.
+- **En los portales:**
+  - sin pagos, cuenta ni nube: todo desbloqueado;
+  - ganas con los anuncios del portal (`p2/portal/portal.js`): vídeo con recompensa (mismos premios y límites del
+    juego) e intersticiales solo en pausas naturales;
+  - se entra a jugar directamente;
+  - en CrazyGames el progreso se guarda con su módulo de datos;
+  - itch.io va sin anuncios.
+- **Traducción:** el castellano sigue viviendo en el código. `p2/i18n/textos.cjs` localiza cada texto con el
+  analizador de TypeScript y el empaquetador lo sustituye por su traducción de `p2/i18n/en.json` (8.100 textos).
+  - Si cambias o añades textos en castellano: `node p2/i18n/textos.cjs faltan en` dice cuáles faltan. Tradúcelos en
+    `en.json` siguiendo `p2/i18n/GUIA_TRADUCCION.md`.
+  - Las palabras sueltas se traducen por sitio (`palabra@huella`), porque muchas son identificadores.
+  - Las expresiones regulares que buscan texto están en `en_regex.json`.
+- **Pruebas:** `node tests/portales.test.cjs` (11 comprobaciones). Cubre: inglés sin huecos, SDK de CrazyGames y
+  GameDistribution con su API (simulada), guardado, funcionamiento con bloqueador de anuncios y sin pagos.
+
 ## P2.8 · Dinero de la vida real
 
 Detalle, cifras y efecto en el equilibrio: [`docs/P2.8_DINERO.md`](../docs/P2.8_DINERO.md). Para probar con

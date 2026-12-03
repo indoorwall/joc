@@ -1,0 +1,12 @@
+{
+ "RE:/Máximo|mismo sector|exclusividad|compartir imagen/": "/Max |same sector|exclusiv|image/",
+ "RE:/techo|cada vez|ya no da|ya te conoce/i": "/ceiling|each time|every time|go much further|already knows you/i",
+ "RE:/ascenso|descenso|título|líder/i": "/promotion|relegation|title|leader|top spot/i",
+ "RE:/Si ganáis, entráis|Si perdéis, podéis salir|Una derrota os mete|ganar os saca/i": "/If you win, you move into|If you lose, you could drop out|One loss puts you|a win gets you out/i",
+ "RE:/repesca|Asciende|ascenso|crisis|Me retiro|Compras|Vendes/i": "/second-chance|promot|crisis|I retire|I buy|I sell|You buy|You sell/i",
+ "RE:/ · semana \\d+.*$/": "/ · week \\d+.*$/",
+ "RE:/Necesitas tener|primera empresa|6 negocios/": "/You need to own|first business|6 businesses/",
+ "RE:/^Te faltan/": "/^Short by/",
+ "RE:/^Jornada \\d+:/": "/^Matchday \\d+:/",
+ "RE:/Por qué|Cómo se/": "/Why|How is/"
+}

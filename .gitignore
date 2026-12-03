@@ -4,3 +4,7 @@ node_modules/
 !.env.example
 supabase/.temp/
 dist/
+
+# Traducción: ficheros intermedios (se regeneran con p2/i18n/textos.cjs)
+p2/i18n/segmentos.json
+p2/i18n/lotes/*.json

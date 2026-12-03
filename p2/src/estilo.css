@@ -1025,3 +1025,4 @@ details.mercado summary { display: flex; flex-direction: column; gap: 2px; curso
   .pant > h1 { font-size: 19px; }
 }
 @media (max-width: 340px) { .hwho b { font-size: 16px; } .dinero { font-size: 15px; padding: 5px 9px; } }
+.nombreP { display: flex; gap: 8px; margin-top: 8px; } .nombreP input { flex: 1; min-width: 0; font: inherit; padding: 10px 12px; border-radius: 12px; border: 2px solid var(--line); }

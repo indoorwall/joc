@@ -21,7 +21,7 @@
   const entero = (s, a, b) => Math.floor(entre(s, a, b + 1));
   const azar = (s, l) => l[Math.floor(rnd(s) * l.length)];
   const fmt = n => Math.round(n).toLocaleString('es-ES');
-  const eur = n => `${n < 0 ? '−' : ''}${fmt(Math.abs(n))} €`;
+  const eur = n => (P2.LANG === 'en' ? `${n < 0 ? '−' : ''}€${fmt(Math.abs(n))}` : `${n < 0 ? '−' : ''}${fmt(Math.abs(n))} €`);   // inglés: €1,234
   const signo = n => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n));
   const nf = n => (Math.round(n * 10) / 10).toLocaleString('es-ES');
   const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
