@@ -115,10 +115,12 @@ function __elegir(pref) { var ok = function (l) { return __IDIOMAS.some(function
 function __arrancar(L) {
   var I = __IDIOMAS.filter(function (x) { return x.id === L; })[0]; document.documentElement.lang = L; document.title = I.titulo;
   var a = document.getElementById('arranque'); if (a) a.textContent = __CARGANDO[L] || 'Loading…';
-  var s = document.createElement('script'); s.src = 'idioma_' + L + '.js';
-  s.onload = function () { window.__JUEGO(); P2.IDIOMAS = __IDIOMAS;
+  var arranca = function () { window.__JUEGO(); P2.IDIOMAS = __IDIOMAS;
     P2.PORTAL.listo.then(function () { return P2.PORTAL.cargarDatos(function () { return Object.keys(localStorage).filter(function (k) { return /^del_barrio/.test(k); }).length ? [] : [P2.CFG.claveGuardado, P2.CFG.claveGuardado + '_partidas']; }); })
       .then(function () { P2.PORTAL.cargaFin(); P2.arrancar(); document.getElementById('main').dataset.ok = '1'; if (P2.PORTAL.jugable) P2.PORTAL.jugable(); }); };
+  // Versión de un solo archivo: los idiomas ya vienen dentro; si no, se descarga el suyo
+  if (window.__JUEGOS && window.__JUEGOS[L]) { window.__JUEGO = window.__JUEGOS[L]; arranca(); return; }
+  var s = document.createElement('script'); s.src = 'idioma_' + L + '.js'; s.onload = arranca;
   document.body.appendChild(s);
 }
 (function () { var yt = window.ytgame && window.ytgame.system && window.ytgame.system.getLanguage;
@@ -144,11 +146,16 @@ body { -webkit-user-select: none; user-select: none; } input, textarea { -webkit
     .replace("P2.arrancar(); document.getElementById('main').dataset.ok = '1';", '')
     .replace('/*JS*/', () => cargador);
   fs.writeFileSync(path.join(dir, 'index.html'), html);
+  // Además, todo en un solo index.html (para subidas que no admiten varios archivos)
+  const dirUno = path.join(ROOT, 'dist', 'portales', 'un_archivo', plataforma); fs.rmSync(dirUno, { recursive: true, force: true }); fs.mkdirSync(dirUno, { recursive: true });
+  const incrustados = lenguas.map(L => `<script>window.__JUEGOS = window.__JUEGOS || {}; window.__JUEGOS[${JSON.stringify(L)}] = ` +
+    fs.readFileSync(path.join(dir, `idioma_${L}.js`), 'utf8').replace(/^window\.__JUEGO = /, '').replace(/<\/script/gi, '<\\/script') + `</script>`).join('\n');
+  fs.writeFileSync(path.join(dirUno, 'index.html'), html.replace('</head>', () => `${incrustados}\n</head>`));
   const zip = path.join(ROOT, 'dist', 'portales', `${plataforma}.zip`);
   fs.rmSync(zip, { force: true });
   try { execSync(`cd "${dir}" && zip -q -9 "${zip}" index.html idioma_*.js`); } catch (_) { /* sin zip: queda la carpeta */ }
   const kb = f => Math.round(fs.statSync(f).size / 1024);
-  console.log(`${path.relative(ROOT, dir)}: index ${kb(path.join(dir, 'index.html'))} KB + ${lenguas.length} idiomas (${lenguas.map(L => `${L} ${kb(path.join(dir, 'idioma_' + L + '.js'))} KB${faltan[L].length ? `, ${faltan[L].length} sin traducir` : ''}`).join(' · ')})${fs.existsSync(zip) ? ` · zip ${kb(zip)} KB` : ''}`);
+  console.log(`${path.relative(ROOT, dir)}: index ${kb(path.join(dir, 'index.html'))} KB + ${lenguas.length} idiomas (${lenguas.map(L => `${L} ${kb(path.join(dir, 'idioma_' + L + '.js'))} KB${faltan[L].length ? `, ${faltan[L].length} sin traducir` : ''}`).join(' · ')})${fs.existsSync(zip) ? ` · zip ${kb(zip)} KB` : ''} · un archivo ${kb(path.join(ROOT, 'dist', 'portales', 'un_archivo', plataforma, 'index.html'))} KB`);
   return { dir, faltan, lenguas };
 }
 

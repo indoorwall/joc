@@ -34,6 +34,13 @@ const SDK_VACIO = page => page.route('**/*', r => (/^file:/.test(r.request().url
     await ctx.close();
   }
 
+  // ---------- Versión de un solo archivo (para subidas que no admiten varios archivos) ----------
+  for (const [loc, L] of [['en-US', 'en'], ['tr-TR', 'tr']]) {
+    const { ctx, page, errs } = await nuevo(loc); await soloLocal(page);
+    await page.goto('file://' + path.resolve('dist/portales/un_archivo/crazygames/index.html')); await page.waitForTimeout(700);
+    check(`Un solo archivo: arranca en ${L} sin descargar nada más`, await page.evaluate(L => window.P2 && P2.LANG === L && document.querySelectorAll('.op').length >= 3, L) && !errs.length, errs.join(' | '));
+    await ctx.close();
+  }
   // ---------- CrazyGames (SDK v3 simulado) ----------
   {
     const { ctx, page, errs } = await nuevo(); await SDK_VACIO(page);
