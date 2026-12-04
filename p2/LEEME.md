@@ -15,7 +15,7 @@ los partidos se simulan; tú decides qué haces cada semana y cómo respondes a 
   App Store con Capacitor, ver `apps/movil/`) y `steam` (de pago, con Electron, ver `apps/escritorio/`).
   Otras opciones: `--plataforma=itch`, `--lenguas=en,es`.
 - **Idiomas:** inglés, castellano, portugués (Brasil), francés, alemán, turco e indonesio. Cada paquete trae un
-  `index.html` pequeño y un `lang/<idioma>.js` por idioma, y solo descarga el que se usa. El idioma se elige así:
+  `index.html` pequeño y un `idioma_<idioma>.js` por idioma, y solo descarga el que se usa. El idioma se elige así:
   el que eligió el jugador en Ajustes; si no, el de YouTube; si no, el del navegador; si no, inglés.
 - **Cómo subirlo:** [`docs/SUBIR_A_PORTALES.md`](../docs/SUBIR_A_PORTALES.md). El plan y lo que se ha probado están en
   [`docs/P2.10_MONETIZACION.md`](../docs/P2.10_MONETIZACION.md). Portadas, vídeos y textos de ficha están en

@@ -1,7 +1,7 @@
 // Monta el juego para plataformas (portales web, YouTube Playables, app de móvil, Steam) en varios idiomas.
 //   node p2/build-portal.cjs --plataforma=crazygames [--lenguas=en,es,pt] [--gd-id=XXXX]
 //   node p2/build-portal.cjs --todas            → todas las plataformas con todos los idiomas que estén completos
-// Sale en dist/portales/<plataforma>/ (index.html + lang/<lengua>.js) y un .zip listo para subir.
+// Sale en dist/portales/<plataforma>/ (index.html + idioma_<lengua>.js, todo al mismo nivel: algunos portales no aceptan carpetas) y un .zip listo para subir.
 // Cada idioma va en su propio archivo: el juego carga solo el que toca (el del navegador o el elegido en Ajustes).
 // Diferencias con el prototipo (p2/build.cjs):
 //   - Sin el comercio web (Stripe), cuenta ni nube. Portales web y YouTube: todo desbloqueado y anuncios del portal.
@@ -100,10 +100,10 @@ function montar(plataforma, opc = {}) {
   if (!PLATAFORMAS.includes(plataforma)) throw new Error(`Plataforma desconocida: ${plataforma}`);
   const lenguas = (opc.lenguas || lenguasDisponibles()).filter(L => IDIOMAS[L]), faltan = {};
   const dir = path.join(ROOT, 'dist', 'portales', plataforma);
-  fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(path.join(dir, 'lang'), { recursive: true });
+  fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
   for (const L of lenguas) {
     faltan[L] = [];
-    fs.writeFileSync(path.join(dir, 'lang', `${L}.js`), `window.__JUEGO = function () {\n${juego(plataforma, L, opc, faltan[L])}\n};\n`);
+    fs.writeFileSync(path.join(dir, `idioma_${L}.js`), `window.__JUEGO = function () {\n${juego(plataforma, L, opc, faltan[L])}\n};\n`);
   }
   const idiomas = lenguas.map(L => ({ id: L, n: IDIOMAS[L].n, titulo: IDIOMAS[L].titulo }));
   // Cargador: elige idioma (Ajustes > plataforma > navegador > inglés), carga su archivo y arranca
@@ -115,7 +115,7 @@ function __elegir(pref) { var ok = function (l) { return __IDIOMAS.some(function
 function __arrancar(L) {
   var I = __IDIOMAS.filter(function (x) { return x.id === L; })[0]; document.documentElement.lang = L; document.title = I.titulo;
   var a = document.getElementById('arranque'); if (a) a.textContent = __CARGANDO[L] || 'Loading…';
-  var s = document.createElement('script'); s.src = 'lang/' + L + '.js';
+  var s = document.createElement('script'); s.src = 'idioma_' + L + '.js';
   s.onload = function () { window.__JUEGO(); P2.IDIOMAS = __IDIOMAS;
     P2.PORTAL.listo.then(function () { return P2.PORTAL.cargarDatos(function () { return Object.keys(localStorage).filter(function (k) { return /^del_barrio/.test(k); }).length ? [] : [P2.CFG.claveGuardado, P2.CFG.claveGuardado + '_partidas']; }); })
       .then(function () { P2.PORTAL.cargaFin(); P2.arrancar(); document.getElementById('main').dataset.ok = '1'; if (P2.PORTAL.jugable) P2.PORTAL.jugable(); }); };
@@ -146,9 +146,9 @@ body { -webkit-user-select: none; user-select: none; } input, textarea { -webkit
   fs.writeFileSync(path.join(dir, 'index.html'), html);
   const zip = path.join(ROOT, 'dist', 'portales', `${plataforma}.zip`);
   fs.rmSync(zip, { force: true });
-  try { execSync(`cd "${dir}" && zip -q -r -9 "${zip}" index.html lang`); } catch (_) { /* sin zip: queda la carpeta */ }
+  try { execSync(`cd "${dir}" && zip -q -9 "${zip}" index.html idioma_*.js`); } catch (_) { /* sin zip: queda la carpeta */ }
   const kb = f => Math.round(fs.statSync(f).size / 1024);
-  console.log(`${path.relative(ROOT, dir)}: index ${kb(path.join(dir, 'index.html'))} KB + ${lenguas.length} idiomas (${lenguas.map(L => `${L} ${kb(path.join(dir, 'lang', L + '.js'))} KB${faltan[L].length ? `, ${faltan[L].length} sin traducir` : ''}`).join(' · ')})${fs.existsSync(zip) ? ` · zip ${kb(zip)} KB` : ''}`);
+  console.log(`${path.relative(ROOT, dir)}: index ${kb(path.join(dir, 'index.html'))} KB + ${lenguas.length} idiomas (${lenguas.map(L => `${L} ${kb(path.join(dir, 'idioma_' + L + '.js'))} KB${faltan[L].length ? `, ${faltan[L].length} sin traducir` : ''}`).join(' · ')})${fs.existsSync(zip) ? ` · zip ${kb(zip)} KB` : ''}`);
   return { dir, faltan, lenguas };
 }
 
