@@ -1,4 +1,4 @@
-# Publicar «From the Block to the Boardroom» en cada plataforma
+# Publicar «Rookie to Tycoon: Pro Life» en cada plataforma
 
 Los paquetes salen de `node p2/build-portal.cjs --todas` y quedan en `dist/portales/`.
 

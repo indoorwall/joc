@@ -15,15 +15,15 @@ const SDK_HEAD = {
   crazygames: '<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>',
   youtube: '<script src="https://www.youtube.com/game_api/v1"></script>',
 };
-// Idiomas: nombre en su propia lengua, título del juego y formato
+// Idiomas: nombre en su propia lengua, título del juego (la misma marca en todos: debe coincidir con la ficha del portal) y formato
 const IDIOMAS = {
-  en: { n: 'English', titulo: 'From the Block to the Boardroom', locale: 'en-US' },
-  es: { n: 'Español', titulo: 'Del barrio al negocio', locale: 'es-ES' },
-  pt: { n: 'Português', titulo: 'Do bairro aos negócios', locale: 'pt-BR' },
-  fr: { n: 'Français', titulo: 'Du quartier aux affaires', locale: 'fr-FR' },
-  de: { n: 'Deutsch', titulo: 'Vom Kiez zum Konzern', locale: 'de-DE' },
-  tr: { n: 'Türkçe', titulo: 'Mahalleden İş Dünyasına', locale: 'tr-TR' },
-  id: { n: 'Bahasa Indonesia', titulo: 'Dari Kampung ke Konglomerat', locale: 'id-ID' },
+  en: { n: 'English', titulo: 'Rookie to Tycoon: Pro Life', locale: 'en-US' },
+  es: { n: 'Español', titulo: 'Rookie to Tycoon: Pro Life', locale: 'es-ES' },
+  pt: { n: 'Português', titulo: 'Rookie to Tycoon: Pro Life', locale: 'pt-BR' },
+  fr: { n: 'Français', titulo: 'Rookie to Tycoon: Pro Life', locale: 'fr-FR' },
+  de: { n: 'Deutsch', titulo: 'Rookie to Tycoon: Pro Life', locale: 'de-DE' },
+  tr: { n: 'Türkçe', titulo: 'Rookie to Tycoon: Pro Life', locale: 'tr-TR' },
+  id: { n: 'Bahasa Indonesia', titulo: 'Rookie to Tycoon: Pro Life', locale: 'id-ID' },
 };
 const CARGANDO = { en: 'Loading…', es: 'Cargando…', pt: 'Carregando…', fr: 'Chargement…', de: 'Wird geladen…', tr: 'Yükleniyor…', id: 'Memuat…' };
 
@@ -114,7 +114,7 @@ function __elegir(pref) { var ok = function (l) { return __IDIOMAS.some(function
   var c = String(pref || navigator.language || 'en').slice(0, 2).toLowerCase(); return ok(c) ? c : (ok('en') ? 'en' : __IDIOMAS[0].id); }
 function __arrancar(L) {
   var I = __IDIOMAS.filter(function (x) { return x.id === L; })[0]; document.documentElement.lang = L; document.title = I.titulo;
-  var a = document.getElementById('arranque'); if (a) a.textContent = __CARGANDO[L] || 'Loading…';
+  var a = document.getElementById('arranque'); if (a) a.textContent = I.titulo + ' · ' + (__CARGANDO[L] || 'Loading…');
   var arranca = function () { window.__JUEGO(); P2.IDIOMAS = __IDIOMAS;
     P2.PORTAL.listo.then(function () { return P2.PORTAL.cargarDatos(function () { return Object.keys(localStorage).filter(function (k) { return /^del_barrio/.test(k); }).length ? [] : [P2.CFG.claveGuardado, P2.CFG.claveGuardado + '_partidas']; }); })
       .then(function () { P2.PORTAL.cargaFin(); P2.arrancar(); document.getElementById('main').dataset.ok = '1'; if (P2.PORTAL.jugable) P2.PORTAL.jugable(); }); };

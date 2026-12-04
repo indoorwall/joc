@@ -1,6 +1,6 @@
-# Store listing — From the Block to the Boardroom
+# Store listing — Rookie to Tycoon: Pro Life
 
-**Title:** From the Block to the Boardroom
+**Title:** Rookie to Tycoon: Pro Life
 
 **Short description (≤ 160 chars):**
 You're 17 with €150 in your pocket. Make it as a pro athlete, invest your wages and build a business empire — one decision a week.
