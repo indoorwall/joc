@@ -23,13 +23,14 @@ Every choice has a benefit, a cost and a risk. There's no single right path.
 **Orientation:** Portrait (works on mobile and desktop).
 
 **Genre / category:** Simulation · Management · Sports
-**Tags:** management, simulation, sports, football, soccer, business, tycoon, career, life simulator, idle-free, decision, mobile, casual
+**Tags:** management, simulation, sports, football, soccer, business, tycoon, career, life simulator, decision, mobile, casual
 
-**Language:** English
+**Languages:** English (default), Spanish, Portuguese (Brazil), French, German, Turkish, Indonesian
 
 **Age rating:** suitable for 12+ (no violence; in-game money only).
 
 **Notes for reviewers:**
 - Progress is saved automatically (CrazyGames Data module / localStorage).
-- Ads: rewarded videos are always optional (extra life for a minigame, shop coupon, a bit of energy). Midgame ads only at natural breaks.
+- Ads: rewarded videos are always optional and capped (extra life for a minigame, shop coupon, energy, ×2 daily gift, ×2 offline earnings, surprise box, agent advice…), never during a decision. Midgame ads only at natural breaks.
+- The game starts in the browser language if available, otherwise English; it can be changed in Settings.
 - No external links, no external payments, no accounts.
