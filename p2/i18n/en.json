@@ -8336,5 +8336,6 @@
  "\" lang=\"": "\" lang=\"",
  " de @txq5xh": " of ",
  "<h2>👤 Cuenta y carreras</h2><p class=\"small\">": "<h2>👤 Account and careers</h2><p class=\"small\">",
- "\n        <button class=\"btn full\" data-act=\"guardarSalir\">💾 Guardar y salir</button><button class=\"btn w full\" data-act=\"carreras\">🗂️ Mis carreras</button>\n        <button class=\"btn w full\" data-act=\"cuenta\">👤 ": "\n        <button class=\"btn full\" data-act=\"guardarSalir\">💾 Save and quit</button><button class=\"btn w full\" data-act=\"carreras\">🗂️ My careers</button>\n        <button class=\"btn w full\" data-act=\"cuenta\">👤 "
+ "\n        <button class=\"btn full\" data-act=\"guardarSalir\">💾 Guardar y salir</button><button class=\"btn w full\" data-act=\"carreras\">🗂️ Mis carreras</button>\n        <button class=\"btn w full\" data-act=\"cuenta\">👤 ": "\n        <button class=\"btn full\" data-act=\"guardarSalir\">💾 Save and quit</button><button class=\"btn w full\" data-act=\"carreras\">🗂️ My careers</button>\n        <button class=\"btn w full\" data-act=\"cuenta\">👤 ",
+ "🎯 Retos de la semana": "🎯 Weekly challenges"
 }

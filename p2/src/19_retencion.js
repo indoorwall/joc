@@ -163,11 +163,18 @@
   const jugar = P2.jugarSemana;
   P2.jugarSemana = function (s, accion, opc) {
     const R = jugar.apply(this, arguments);
-    if (R && P2.TIEMPO_REAL) { try { retosTrasSemana(s, accion, R); eventoTrasSemana(s, R); revisarRecords(s); } catch (_) { /* nunca rompe la semana */ } }   // las simulaciones (bots) no usan el reloj real
+    if (R && P2.TIEMPO_REAL) {   // las simulaciones (bots) no usan el reloj real
+      const d0 = s.p.dinero;
+      try { retosTrasSemana(s, accion, R); eventoTrasSemana(s, R); revisarRecords(s); } catch (_) { /* nunca rompe la semana */ }
+      // Lo que dan los retos entra también en «Tu bolsillo», para que su saldo cuadre con el de arriba
+      const d = Math.round(s.p.dinero - d0), B = R.bolsillo;
+      if (d && B) { B.movs.push(['🎯 Retos de la semana', d]); if (d > 0) B.entra += d; else B.sale -= d; B.saldo = Math.round(s.p.dinero);
+        const h = (s.bolsilloHist || [])[s.bolsilloHist.length - 1]; if (h && h.semana === B.semana) { h.entra = Math.round(B.entra); h.sale = Math.round(B.sale); h.saldo = B.saldo; } }
+    }
     return R;
   };
   const decidir = P2.resolverDecision;
-  P2.resolverDecision = function (s, id) { const r = decidir.apply(this, arguments); if (r && P2.TIEMPO_REAL) { try { sumarReto(s, 'decisiones', 1, null); } catch (_) { /* */ } } return r; };
+  P2.resolverDecision = function (s, id) { const r = decidir.apply(this, arguments); if (r && P2.TIEMPO_REAL) { try { sumarReto(s, 'decisiones', 1, { lineas: r.lineas || (r.lineas = []) }); } catch (_) { /* */ } } return r; };   // si completa un reto, se cuenta en la pantalla de la decisión
 
   Object.assign(P2, { RETENCION: { OFFLINE, REGALOS, RETOS, EVENTOS }, ret, fechaDia: fecha, ingresoHora, revisarOffline, cobrarOffline, marcarVisita, regaloHoy, reclamarRegalo, retos, sumarReto,
     eventoActivo, estadoEvento, cajaSorpresa, consejoAgente, leerRecords: leerRec, revisarRecords, semillaDia, escalaPremios: escala });

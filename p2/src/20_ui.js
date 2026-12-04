@@ -843,7 +843,10 @@
   }
   function tarjetaOp(s, x, i) {
     const v = P2.varianteSemana(s, x.id), dest = P2.destacadaSemana(s) === x.id;
-    return `<button class="op ${COLORES_OP[i % COLORES_OP.length]} ${dest ? 'dest' : ''}" data-act="jugarYa" data-id="${x.id}">${dest ? '<span class="fuego">🔥 Esta semana rinde +20 %</span>' : ''}<span class="ic">${v ? v.ic : x.A.ic}</span><span class="tx"><b>${esc(v ? v.n : x.A.n)}</b>${x.A.ventaja ? `<small class="ganas">✓ ${esc(x.A.ventaja)}${x.A.riesgo && x.A.riesgo !== 'Ninguno' ? ` · ⚠️ ${esc(x.A.riesgo)}` : ''}</small>` : v && v.d ? `<small>${esc(v.d)}</small>` : ''}<span class="chips">${chipsAccion(s, x.id)}</span></span><span class="go" aria-hidden="true">›</span></button>`;
+    // Si la ventaja es un importe fijo («+70 €»), se pone el de esta semana (con su versión y la destacada), igual que la ficha 💶
+    let vent = x.A.ventaja;
+    if (vent && /^\+[\d.]+ €$/.test(vent)) { const din = (previaAccion(s, x.id).d || {}).dinero; if (din > 0) vent = `+${eur(Math.round(din))}`; }
+    return `<button class="op ${COLORES_OP[i % COLORES_OP.length]} ${dest ? 'dest' : ''}" data-act="jugarYa" data-id="${x.id}">${dest ? '<span class="fuego">🔥 Esta semana rinde +20 %</span>' : ''}<span class="ic">${v ? v.ic : x.A.ic}</span><span class="tx"><b>${esc(v ? v.n : x.A.n)}</b>${vent ? `<small class="ganas">✓ ${esc(vent)}${x.A.riesgo && x.A.riesgo !== 'Ninguno' ? ` · ⚠️ ${esc(x.A.riesgo)}` : ''}</small>` : v && v.d ? `<small>${esc(v.d)}</small>` : ''}<span class="chips">${chipsAccion(s, x.id)}</span></span><span class="go" aria-hidden="true">›</span></button>`;
   }
   function escenaExterior(s, sit) {
     const e = etapa(s), V = vehiculo(s);

@@ -116,7 +116,7 @@ function __arrancar(L) {
   var I = __IDIOMAS.filter(function (x) { return x.id === L; })[0]; document.documentElement.lang = L; document.title = I.titulo;
   var a = document.getElementById('arranque'); if (a) a.textContent = I.titulo + ' · ' + (__CARGANDO[L] || 'Loading…');
   var arranca = function () { window.__JUEGO(); P2.IDIOMAS = __IDIOMAS;
-    P2.PORTAL.listo.then(function () { return P2.PORTAL.cargarDatos(function () { return Object.keys(localStorage).filter(function (k) { return /^del_barrio/.test(k); }).length ? [] : [P2.CFG.claveGuardado, P2.CFG.claveGuardado + '_partidas']; }); })
+    P2.PORTAL.listo.then(function () { return P2.PORTAL.cargarDatos(function () { var c = P2.CFG.claveGuardado, l = [c, c + '_partidas', c + '_papelera']; for (var i = 1; i < 10; i++) l.push(c + '_r' + i); return l; });   /* siempre se lee la copia del portal; solo rellena lo que falta en este navegador */ })
       .then(function () { P2.PORTAL.cargaFin(); P2.arrancar(); document.getElementById('main').dataset.ok = '1'; if (P2.PORTAL.jugable) P2.PORTAL.jugable(); }); };
   // Versión de un solo archivo: los idiomas ya vienen dentro; si no, se descarga el suyo
   if (window.__JUEGOS && window.__JUEGOS[L]) { window.__JUEGO = window.__JUEGOS[L]; arranca(); return; }

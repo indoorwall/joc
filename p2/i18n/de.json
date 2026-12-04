@@ -5408,5 +5408,6 @@
  "🎖️ Etapa cerrada.": "🎖️ Etappe abgeschlossen.",
  "Puedes volver a presentarte cuando quieras.": "Du kannst jederzeit erneut kandidieren.",
  "<h2>👤 Cuenta y carreras</h2><p class=\"small\">": "<h2>👤 Konto und Karrieren</h2><p class=\"small\">",
- "\n        <button class=\"btn full\" data-act=\"guardarSalir\">💾 Guardar y salir</button><button class=\"btn w full\" data-act=\"carreras\">🗂️ Mis carreras</button>\n        <button class=\"btn w full\" data-act=\"cuenta\">👤 ": "\n        <button class=\"btn full\" data-act=\"guardarSalir\">💾 Speichern und beenden</button><button class=\"btn w full\" data-act=\"carreras\">🗂️ Meine Karrieren</button>\n        <button class=\"btn w full\" data-act=\"cuenta\">👤 "
+ "\n        <button class=\"btn full\" data-act=\"guardarSalir\">💾 Guardar y salir</button><button class=\"btn w full\" data-act=\"carreras\">🗂️ Mis carreras</button>\n        <button class=\"btn w full\" data-act=\"cuenta\">👤 ": "\n        <button class=\"btn full\" data-act=\"guardarSalir\">💾 Speichern und beenden</button><button class=\"btn w full\" data-act=\"carreras\">🗂️ Meine Karrieren</button>\n        <button class=\"btn w full\" data-act=\"cuenta\">👤 ",
+ "🎯 Retos de la semana": "🎯 Challenges der Woche"
 }

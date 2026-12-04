@@ -48,7 +48,7 @@ const SDK_VACIO = page => page.route('**/*', r => (/^file:/.test(r.request().url
       window.CrazyGames = { SDK: { environment: 'crazygames', init: async () => { log.push('init'); },
         game: { loadingStart: () => log.push('loadingStart'), loadingStop: () => log.push('loadingStop'), gameplayStart: () => log.push('gameplayStart'), gameplayStop: () => log.push('gameplayStop'), happytime: () => log.push('happytime'), reportGameCompletedPercentage: p => log.push('pct:' + p) },
         ad: { requestAd: (t, cb) => { log.push('ad:' + t); setTimeout(() => { cb.adStarted && cb.adStarted(); setTimeout(() => cb.adFinished && cb.adFinished(), 50); }, 20); } },
-        data: { getItem: k => (k in data ? data[k] : null), setItem: (k, v) => { data[k] = v; log.push('data:' + k); }, removeItem: k => { delete data[k]; } } } }; });
+        data: { getItem: k => { log.push('get:' + k); return k in data ? data[k] : null; }, setItem: (k, v) => { data[k] = v; log.push('data:' + k); }, removeItem: k => { delete data[k]; } } } }; });
     await page.goto(url('crazygames')); await page.waitForTimeout(900);
     check('CrazyGames: se entra a jugar directamente', await page.evaluate(() => !!__P2.S && document.querySelectorAll('.op').length >= 3));
     await energiaBaja(page);
@@ -57,7 +57,11 @@ const SDK_VACIO = page => page.route('**/*', r => (/^file:/.test(r.request().url
     check('CrazyGames: vídeo con recompensa con su SDK; el premio llega al terminar', !!rw && await page.evaluate(e0 => __P2.S.p.energia > e0, e0));
     await page.evaluate(() => { const m = __P2.P2.monEstado(__P2.S); m.intersticialPend = 'pausa'; m.intersticialMs = -1e9; __P2.ui.paso = null; __P2.render(); }); await page.waitForTimeout(300);
     const log = await page.evaluate(() => window.__cg);
-    check('CrazyGames: init → loadingStart → loadingStop → gameplayStart; para el juego durante el anuncio; midgame en pausa natural; guarda en su módulo', log[0] === 'init' && log[1] === 'loadingStart' && log.indexOf('loadingStop') < log.indexOf('gameplayStart') && log.includes('ad:midgame') && log.filter(x => x === 'gameplayStop').length >= 2 && log.includes('data:del_barrio_al_negocio_p2'), JSON.stringify(log.filter((x, i, a) => a.indexOf(x) === i)));
+    check('CrazyGames: init → loadingStart → loadingStop → gameplayStart; para el juego durante el anuncio; midgame en pausa natural; guarda en su módulo', log[0] === 'init' && log[1] === 'loadingStart' && log.indexOf('loadingStop') < log.indexOf('gameplayStart') && log.includes('ad:midgame') && log.filter(x => x === 'gameplayStop').length >= 2 && log.includes('data:del_barrio_al_negocio_p2') && log.includes('get:del_barrio_al_negocio_p2'), JSON.stringify(log.filter((x, i, a) => a.indexOf(x) === i)));
+    // El saldo de «Tu bolsillo» cuadra con el de arriba aunque un reto de la semana dé dinero
+    const cuadra = await page.evaluate(() => { const S = __P2.S; S.pendiente = null; const L = __P2.P2.retos(S); L.lista.forEach(x => { if (x.id === 'semanas') { x.hecho = false; x.prog = x.meta - 1; } });
+      const R = __P2.P2.jugarSemana(S, 'descansar'); return R && R.bolsillo ? [R.bolsillo.saldo, Math.round(S.p.dinero), R.bolsillo.movs.some(m => /Retos|challenges/i.test(m[0]))] : null; });
+    check('Dinero: el saldo de «Tu bolsillo» es el de arriba, también con el premio de un reto', cuadra && cuadra[0] === cuadra[1] && cuadra[2], JSON.stringify(cuadra));
     check('CrazyGames: sin errores', !errs.length, errs.join(' | '));
     await ctx.close();
   }
