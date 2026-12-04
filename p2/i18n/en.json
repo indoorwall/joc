@@ -1383,7 +1383,7 @@
  ": hace falta ": ": you need ",
  ". Sigue sumando nivel en San Roque.": ". Keep building your level at San Roque.",
  "Se acaba el periodo de captación sin que nadie te llame. ": "The scouting period ends and nobody calls you. ",
- "No es el final: CD San Roque (Regional) te ofrece jugar. Cada ": "It's not the end: CD San Roque (Regional League) offers you a spot. Every ",
+ "No es el final: CD San Roque (Regional) te ofrece jugar. Cada ": "It's not the end: CD San Roque (Regional Premier League) offers you a spot. Every ",
  " semanas habrá una repesca.": " weeks there'll be a second-chance trial.",
  "Confianza del club ": "Club trust ",
  " · interés de otros clubes ": " · interest from other clubs ",
@@ -8334,5 +8334,7 @@
  "<button data-act=\"idioma\" data-v=\"": "<button data-act=\"idioma\" data-v=\"",
  "sel@txq5xh": "sel",
  "\" lang=\"": "\" lang=\"",
- " de @txq5xh": " of "
+ " de @txq5xh": " of ",
+ "<h2>👤 Cuenta y carreras</h2><p class=\"small\">": "<h2>👤 Account and careers</h2><p class=\"small\">",
+ "\n        <button class=\"btn full\" data-act=\"guardarSalir\">💾 Guardar y salir</button><button class=\"btn w full\" data-act=\"carreras\">🗂️ Mis carreras</button>\n        <button class=\"btn w full\" data-act=\"cuenta\">👤 ": "\n        <button class=\"btn full\" data-act=\"guardarSalir\">💾 Save and quit</button><button class=\"btn w full\" data-act=\"carreras\">🗂️ My careers</button>\n        <button class=\"btn w full\" data-act=\"cuenta\">👤 "
 }

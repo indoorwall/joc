@@ -139,6 +139,7 @@
   };
   function narrarSemana(s, id, a, b, R) {
     const l = FRASES[id]; if (!l) return null;
+    if (R && R.variante && R.variante.i > 0) return null;   // otra versión de la acción (clases a niños, boda…): ya se cuenta en su propia línea
     const f = elige(s, 'fr|' + id, l);
     let extra = '';
     if (b.energia < 25) extra = ' Ojo: vas muy justo/a de energía.';

@@ -678,7 +678,7 @@
     const B = ui.balance;
     const lab = P2.MONETIZATION.activa ? P2.IAP_PRODUCTS.filter(I => P2.iapEnVariante(s, I.id) && (I.categoria !== 'cosmetico') && (I.id !== 'founder' || ((s.tele || {}).msActivo || 0) >= P2.MONETIZATION.iap.minutosFounder * 60000)) : [];
     const R = P2.listarPartidas().find(r => r.activa) || {};
-    return `${htmlInforme(s)}<div class="card"><h2>👤 Cuenta y carreras</h2><p class="small">${conCuenta() ? `Has entrado como <b>${esc(COM.account().email || 'tu cuenta')}</b>.` : 'Juegas sin cuenta. Con una cuenta gratis, tus compras y tus carreras quedan a salvo.'}</p>
+    return `${htmlInforme(s)}<div class="card">${P2.PORTAL ? '' : `<h2>👤 Cuenta y carreras</h2><p class="small">${conCuenta() ? `Has entrado como <b>${esc(COM.account().email || 'tu cuenta')}</b>.` : 'Juegas sin cuenta. Con una cuenta gratis, tus compras y tus carreras quedan a salvo.'}</p>`}
         <button class="btn full" data-act="guardarSalir">💾 Guardar y salir</button><button class="btn w full" data-act="carreras">🗂️ Mis carreras</button>
         <button class="btn w full" data-act="cuenta">👤 ${conCuenta() ? 'Mi cuenta' : 'Crear cuenta o entrar'}</button><button class="btn w full" data-act="histVer">🎬 Ver la introducción</button>${P2.IDIOMAS && P2.IDIOMAS.length > 1 ? `<div class="idiomas" role="group" aria-label="Idioma">${P2.IDIOMAS.map(x => `<button data-act="idioma" data-v="${x.id}" class="${x.id === P2.LANG ? 'sel' : ''}" lang="${x.id}">🌐 ${esc(x.n)}</button>`).join('')}</div>` : ''}<button class="btn w full" data-act="vista" data-v="premium">💎 Premium · Mis compras · Restaurar</button></div>${lab.length && false ? '' : ''}<div class="card"><h2>⚙️ Partida</h2>${kv('Carrera', esc(R.titulo || '—'))}${kv('Ranura', `${(R.n || 1)} de ${P2.ranurasMax()}`)}${kv('Semana', s.semana)}${kv('Patrimonio', eur(P2.patrimonio(s)))}${kv('Guardado', `versión ${s.saveVersion}${R.guardadoEn ? ` · ${esc(haceTxt(R.guardadoEn))}` : ''}`)}
       <div class="sec">Copia de seguridad</div><p class="small">Copia este código para guardar la partida fuera del navegador.</p>
@@ -811,6 +811,9 @@
       const c = JSON.parse(JSON.stringify(Object.assign({}, s, { tele: null, diario: [] }))); if (rng != null) c.rng = rng;
       const a = { dinero: c.p.dinero, energia: c.p.energia, nivel: c.p.nivel, rep: c.p.rep, marca: c.p.marca || 0 };
       try { P2.aplicarAccionSemana(c, id, { lineas: [], porque: [], ingresos: [], hitos: [], desbloqueos: [] }); } catch (_) { return null; }
+      // La energía, neta: también lo que recuperas al final de la semana (como en P2.jugarSemana), para que coincida con el resultado
+      try { const E = P2.CFG.energia, enEquipo = c.fase === 'club' || c.fase === 'amateur';
+        c.p.energia = Math.max(0, Math.min(E.max, c.p.energia + (enEquipo ? E.recuperacionClub : E.recuperacionBarrio) + P2.efectoPatro(c, 'recuperacion') + P2.efectoTienda(c, 'recuperacion'))); } catch (_) { /* */ }
       return { dinero: c.p.dinero - a.dinero, energia: c.p.energia - a.energia, nivel: c.p.nivel - a.nivel, rep: c.p.rep - a.rep, marca: (c.p.marca || 0) - a.marca };
     };
     const x = una(null), y = una((s.rng ^ 0x5bd1e995) >>> 0);
@@ -1148,7 +1151,7 @@
     if (J.tipo === 'partido') return def ? { PERFECT: 'Robo limpio: evitas el gol, +7 confianza, +1 reputación', GOOD: 'Evitas el gol: +5 confianza', FAIL: 'Gol del rival: −6 confianza, −1 reputación' }[res]
       : { PERFECT: '¡Gol! +1 para tu equipo, +8 confianza, +1,5 reputación y un recuerdo', GOOD: 'Gol: +1 para tu equipo, +6 confianza', FAIL: 'Ocasión fallada: −6 confianza (el marcador no cambia)' }[res];
     if (J.tipo === 'final' || J.tipo === 'promocion') { const a = Math.round(P2.AJUSTE_GRANDE[res] * 100); return `${a > 0 ? '+' : ''}${a} puntos de probabilidad de ganar. Tu nivel y tu preparación ponen el resto.`; }
-    const p = { PERFECT: 0.95, GOOD: 0.7, FAIL: 0.3 }[res];
+    const p = { PERFECT: 0.95, GOOD: 0.6, FAIL: 0 }[res];   // lo menos favorable de cada resultado: lo anunciado nunca es mejor que lo que luego pasa
     if (J.tipo === 'prueba') { const bp = P2.bonusPrueba({ mjSemana: { tipo: 'prueba', p: J.p != null ? J.p : p, semana: 0 }, semana: 0 }); return `${bp >= 0 ? '+' : ''}${bp} puntos en la prueba${bp < 0 ? ': los ojeadores apuntan tus fallos' : ''}`; }
     const bt = P2.bonusTorneo({ mjSemana: { tipo: 'torneo', p: J.p != null ? J.p : p, semana: 0 }, semana: 0 }); return `${bt >= 0 ? '+' : ''}${nf(bt)} en la final del torneo`;
   }
@@ -1196,7 +1199,7 @@
     }
     // Fin: FAIL / GOOD / PERFECT, qué consigues y el reintento con vida
     const res = P2.nivelRes(J.p), bien = res !== 'FAIL';
-    const tit = res === 'PERFECT' ? '⭐ ¡PERFECT!' : res === 'GOOD' ? (J.juego === 'penalti' && J.tipo === 'partido' ? '¡GOOOOL!' : '✅ ¡Conseguido!') : J.parada ? '🧤 ¡Parada del portero!' : '✖ No ha salido';
+    const tit = res === 'PERFECT' ? '⭐ ¡PERFECT!' : res === 'GOOD' ? (J.juego === 'penalti' && J.tipo === 'partido' ? '¡GOOOOL!' : '✅ ¡Conseguido!') : J.parada && J.juego === 'penalti' ? '🧤 ¡Parada del portero!' : '✖ No ha salido';
     const v = P2.vidas(S), puedeRepetir = !bien && !J.simulado && J.reintentos < P2.VIDAS.reintentosPorMomento;
     const bRw = P2.bloqueoRewarded(S, 'vida', { contexto: 'minijuego' });
     return `<div class="pant res mj ${gran ? 'gran' : ''}"><div class="grande">${res === 'PERFECT' ? '🌟' : bien ? '🎉' : '😬'}</div><small class="eti nivelRes r-${res}">${res}</small><h2>${tit}</h2><p>${esc(efectoMomento(J, res))}</p>

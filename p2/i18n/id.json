@@ -1375,7 +1375,7 @@
  ". Sigue sumando nivel en San Roque.": ". Terus tingkatkan levelmu di San Roque.",
  " y hace falta ": " dan butuh ",
  "Se acaba el periodo de captación sin que nadie te llame. ": "Masa pencarian bakat berakhir tanpa ada yang meneleponmu. ",
- "No es el final: CD San Roque (Regional) te ofrece jugar. Cada ": "Ini bukan akhir: CD San Roque (Liga Regional) menawarimu bermain. Setiap ",
+ "No es el final: CD San Roque (Regional) te ofrece jugar. Cada ": "Ini bukan akhir: CD San Roque (Regional Utama) menawarimu bermain. Setiap ",
  " semanas habrá una repesca.": " pekan akan ada seleksi ulang.",
  "Confianza del club ": "Kepercayaan klub ",
  " · interés de otros clubes ": " · minat klub lain ",
@@ -5406,5 +5406,7 @@
  ". Elige cada semana tu acción en Inicio.</p>": ". Pilih aksimu setiap minggu di Beranda.</p>",
  "👋 Te retiras del deporte. Tu imperio sigue.": "👋 Kamu pensiun dari olahraga. Kerajaanmu terus berjalan.",
  "🎖️ Etapa cerrada.": "🎖️ Tahap ditutup.",
- "Puedes volver a presentarte cuando quieras.": "Kamu bisa mencalonkan diri lagi kapan saja."
+ "Puedes volver a presentarte cuando quieras.": "Kamu bisa mencalonkan diri lagi kapan saja.",
+ "<h2>👤 Cuenta y carreras</h2><p class=\"small\">": "<h2>👤 Akun dan karier</h2><p class=\"small\">",
+ "\n        <button class=\"btn full\" data-act=\"guardarSalir\">💾 Guardar y salir</button><button class=\"btn w full\" data-act=\"carreras\">🗂️ Mis carreras</button>\n        <button class=\"btn w full\" data-act=\"cuenta\">👤 ": "\n        <button class=\"btn full\" data-act=\"guardarSalir\">💾 Simpan dan keluar</button><button class=\"btn w full\" data-act=\"carreras\">🗂️ Karierku</button>\n        <button class=\"btn w full\" data-act=\"cuenta\">👤 "
 }

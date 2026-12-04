@@ -1375,7 +1375,7 @@
  ". Sigue sumando nivel en San Roque.": ". Continue ganhando nível no San Roque.",
  " y hace falta ": " e precisa de ",
  "Se acaba el periodo de captación sin que nadie te llame. ": "O período de observação termina sem ninguém te ligar. ",
- "No es el final: CD San Roque (Regional) te ofrece jugar. Cada ": "Não é o fim: o CD San Roque (Regional) te oferece uma vaga. A cada ",
+ "No es el final: CD San Roque (Regional) te ofrece jugar. Cada ": "Não é o fim: o CD San Roque (Regional Preferente) te oferece uma vaga. A cada ",
  " semanas habrá una repesca.": " semanas haverá uma repescagem.",
  "Confianza del club ": "Confiança do clube ",
  " · interés de otros clubes ": " · interesse de outros clubes ",
@@ -5406,5 +5406,7 @@
  ". Elige cada semana tu acción en Inicio.</p>": ". Escolha sua ação toda semana no Início.</p>",
  "👋 Te retiras del deporte. Tu imperio sigue.": "👋 Você se aposenta do esporte. Seu império continua.",
  "🎖️ Etapa cerrada.": "🎖️ Etapa encerrada.",
- "Puedes volver a presentarte cuando quieras.": "Você pode se candidatar de novo quando quiser."
+ "Puedes volver a presentarte cuando quieras.": "Você pode se candidatar de novo quando quiser.",
+ "<h2>👤 Cuenta y carreras</h2><p class=\"small\">": "<h2>👤 Conta e carreiras</h2><p class=\"small\">",
+ "\n        <button class=\"btn full\" data-act=\"guardarSalir\">💾 Guardar y salir</button><button class=\"btn w full\" data-act=\"carreras\">🗂️ Mis carreras</button>\n        <button class=\"btn w full\" data-act=\"cuenta\">👤 ": "\n        <button class=\"btn full\" data-act=\"guardarSalir\">💾 Salvar e sair</button><button class=\"btn w full\" data-act=\"carreras\">🗂️ Minhas carreiras</button>\n        <button class=\"btn w full\" data-act=\"cuenta\">👤 "
 }

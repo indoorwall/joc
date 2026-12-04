@@ -5406,5 +5406,7 @@
  ". Elige cada semana tu acción en Inicio.</p>": ". Her hafta eylemini Ana sayfada seç.</p>",
  "👋 Te retiras del deporte. Tu imperio sigue.": "👋 Spordan emekli oldun. İmparatorluğun devam ediyor.",
  "🎖️ Etapa cerrada.": "🎖️ Dönem kapandı.",
- "Puedes volver a presentarte cuando quieras.": "İstediğin zaman yeniden aday olabilirsin."
+ "Puedes volver a presentarte cuando quieras.": "İstediğin zaman yeniden aday olabilirsin.",
+ "<h2>👤 Cuenta y carreras</h2><p class=\"small\">": "<h2>👤 Hesap ve kariyerler</h2><p class=\"small\">",
+ "\n        <button class=\"btn full\" data-act=\"guardarSalir\">💾 Guardar y salir</button><button class=\"btn w full\" data-act=\"carreras\">🗂️ Mis carreras</button>\n        <button class=\"btn w full\" data-act=\"cuenta\">👤 ": "\n        <button class=\"btn full\" data-act=\"guardarSalir\">💾 Kaydet ve çık</button><button class=\"btn w full\" data-act=\"carreras\">🗂️ Kariyerlerim</button>\n        <button class=\"btn w full\" data-act=\"cuenta\">👤 "
 }

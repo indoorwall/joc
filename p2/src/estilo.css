@@ -518,6 +518,8 @@ main { padding: 0 16px calc(var(--safe-bottom) + 28px); }
 /* Botón grande que late */
 .cta { width: 100%; min-height: 64px; border: 0; border-radius: 22px; background: var(--violeta); box-shadow: 0 7px 0 var(--violeta-d); color: #fff; font-size: 22px; font-weight: 900; cursor: pointer; animation: late 1.6s ease-in-out infinite; }
 .cta:active { transform: translateY(5px); box-shadow: 0 2px 0 var(--violeta-d); }
+/* En pantallas bajas (p. ej. el juego incrustado en un portal en el ordenador), «Seguir» siempre a la vista */
+.pant.res > .cta { position: sticky; bottom: 12px; z-index: 4; }
 .cta.oro { background: var(--oro2); box-shadow: 0 7px 0 var(--oro2-d); color: #3a2600; }
 @keyframes late { 50% { transform: scale(1.025); } }
 
@@ -549,6 +551,11 @@ main { padding: 0 16px calc(var(--safe-bottom) + 28px); }
 .sit > p { margin: 0; color: var(--dim); font-weight: 800; }
 .resp { width: 100%; text-align: left; background: #f6f4ff; border: 0; border-radius: 18px; padding: 12px 14px; box-shadow: 0 5px 0 #dcd6f5; display: grid; gap: 3px; cursor: pointer; }
 .resp.prin { background: #eef3ff; box-shadow: 0 5px 0 #b9cdfa; }
+/* Que se vea que es un botón (también cuando solo hay una respuesta) */
+.resp { position: relative; padding-right: 38px; }
+.resp:not(:disabled)::after { content: '›'; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 30px; font-weight: 900; color: #5f35c9; line-height: 1; }
+.resp:only-of-type:not(:disabled) { background: #eef3ff; box-shadow: 0 5px 0 #b9cdfa; outline: 2px solid #5f35c9; }
+@media (hover: hover) { .resp:not(:disabled):hover { filter: brightness(.97); } }
 .resp:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #dcd6f5; }
 .resp:disabled { opacity: .5; cursor: not-allowed; }
 .resp b { font-size: 18px; }
