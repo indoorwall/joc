@@ -1048,3 +1048,17 @@ details.mercado summary { display: flex; flex-direction: column; gap: 2px; curso
 .retoDia { background: linear-gradient(135deg, #fff, #fff4dc); }
 .dinero.brilla { animation: brilla 1.2s ease-out; } @keyframes brilla { 0% { box-shadow: 0 0 0 0 rgba(255, 194, 46, .9); transform: scale(1.06); } 100% { box-shadow: 0 0 0 14px rgba(255, 194, 46, 0); transform: none; } }
 @media (prefers-reduced-motion: reduce) { .dinero.brilla { animation: none; } }
+
+/* ===== Juego vivo (23_vivo.js): monedas, toques y modo visual ===== */
+.monedaVuela { position: fixed; z-index: 60; pointer-events: none; font-size: 20px; transform: translate(-50%, -50%); animation: monedaVuela .9s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes monedaVuela { 0% { transform: translate(-50%, -50%) scale(.4); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.1) rotate(200deg); opacity: 0; } }
+.vivoAj button.sel { outline: 2px solid var(--morado, #8b5cf6); }
+button:not(:disabled):active, .op:active, .resp:not(:disabled):active { transform: scale(.97); }
+.pant > .ops > .op { animation: entra .35s cubic-bezier(.2, .8, .3, 1) both; }
+.pant > .ops > .op:nth-child(2) { animation-delay: .06s; } .pant > .ops > .op:nth-child(3) { animation-delay: .12s; } .pant > .ops > .op:nth-child(4) { animation-delay: .18s; } .pant > .ops > .op:nth-child(n+5) { animation-delay: .24s; }
+.pant.res .cambios .cam { animation: entra .4s cubic-bezier(.2, .8, .3, 1) both; }
+.pant.res .cambios .cam:nth-child(2) { animation-delay: .08s; } .pant.res .cambios .cam:nth-child(3) { animation-delay: .16s; } .pant.res .cambios .cam:nth-child(n+4) { animation-delay: .24s; }
+/* Modo visual: menos letra en pantalla (los detalles siguen en Ajustes → «Más detalle») */
+body.visual .op .tx > small, body.visual .nota { display: none; }
+body.visual .op .tx > b { font-size: 1.08em; }
+@media (prefers-reduced-motion: reduce) { .monedaVuela, .pant > .ops > .op, .pant.res .cambios .cam { animation: none !important; } button:active, .op:active { transform: none; } }

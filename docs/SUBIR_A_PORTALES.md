@@ -43,6 +43,23 @@ muestra; `FICHA_EN.md` con título, descripción, controles y etiquetas).
 
 ---
 
+## Dos versiones del mismo juego
+Es un solo juego con dos modos. Se cambia en **Ajustes → 📖 Más detalle**, y cada persona puede elegir el suyo.
+
+| Modo | Dónde sale por defecto | Qué cambia |
+|---|---|---|
+| **Visual** | CrazyGames, GameDistribution, YouTube, itch.io | Menos letra: cada opción muestra icono, nombre y cifras; los detalles quedan a un toque. |
+| **Completo** | App (Google Play / App Store), Steam, prototipo | Todo el detalle de cada opción. |
+
+En los dos modos:
+- **Sonido y música**, creados en el propio navegador (no hay archivos de audio ni música con derechos de terceros).
+  Se apagan en *Ajustes → 🔊 Sonido / 🎵 Música*.
+- Se silencian solos durante los anuncios, con la pestaña oculta y cuando el portal lo pide:
+  - CrazyGames: «silenciar audio»;
+  - YouTube: audio desactivado o juego en pausa.
+- Movimiento: monedas que saltan al cobrar, opciones y cambios que entran escalonados, y pequeñas vibraciones
+  en el móvil. Si el sistema pide reducir el movimiento, todo esto se quita.
+
 ## 1. CrazyGames (empieza por aquí)
 **Cuenta:** https://developer.crazygames.com → regístrate como desarrollador.
 **Antes de subir:** en *Account → Billing* rellena tus datos de cobro (pagan con Tipalti; mensual a partir de
@@ -55,6 +72,7 @@ muestra; `FICHA_EN.md` con título, descripción, controles y etiquetas).
    si no la marcas, el guardado en su nube no funciona (en el navegador sí).
 5. Portadas: `cover_1920x1080.png`, `cover_800x1200.png`, `cover_800x800.png`.
 6. Vídeos de muestra: `preview_landscape.mp4` y `preview_portrait.mp4` (15–20 s, sin sonido).
+   En *Game options* marca que el juego **respeta «mute audio»**: ahora lo cumple.
 7. Textos: copia de `FICHA_EN.md` (descripción, controles, etiquetas). Si te deja añadir idiomas, marca también
    **Spanish** y usa `FICHA_ES.md`.
 8. Envía. Primero entra en **Basic Launch** (1–3 semanas, sin anuncios ni ingresos, mide si gusta: 500 partidas

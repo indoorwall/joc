@@ -83,7 +83,7 @@ function juego(plataforma, L, opc, faltan) {
     return `// ===== ${f} =====\n${src}`;
   }).join('\n');
   const portal = fs.readFileSync(path.join(__dirname, 'portal', 'portal.js'), 'utf8').replace('__PLATAFORMA__', plataforma).replace('__GD_ID__', opc.gdId || '');
-  const pre = `globalThis.P2 = globalThis.P2 || {}; P2.LANG = '${L}'; P2.ord = ${ORD[L] || ORD.es};\n${portal}`;
+  const pre = `globalThis.P2 = globalThis.P2 || {}; P2.LANG = '${L}'; P2.MODO_VISUAL = ${['crazygames', 'gamedistribution', 'youtube', 'itch'].includes(plataforma)}; P2.ord = ${ORD[L] || ORD.es};\n${portal}`;
   const post = `
 P2.ofertaIapAhora = () => null;
 if (P2.PORTAL.sinAnuncios) P2.MONETIZATION.activa = false;

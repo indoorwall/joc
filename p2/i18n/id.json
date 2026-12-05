@@ -5409,5 +5409,8 @@
  "Puedes volver a presentarte cuando quieras.": "Kamu bisa mencalonkan diri lagi kapan saja.",
  "<h2>👤 Cuenta y carreras</h2><p class=\"small\">": "<h2>👤 Akun dan karier</h2><p class=\"small\">",
  "\n        <button class=\"btn full\" data-act=\"guardarSalir\">💾 Guardar y salir</button><button class=\"btn w full\" data-act=\"carreras\">🗂️ Mis carreras</button>\n        <button class=\"btn w full\" data-act=\"cuenta\">👤 ": "\n        <button class=\"btn full\" data-act=\"guardarSalir\">💾 Simpan dan keluar</button><button class=\"btn w full\" data-act=\"carreras\">🗂️ Karierku</button>\n        <button class=\"btn w full\" data-act=\"cuenta\">👤 ",
- "🎯 Retos de la semana": "🎯 Tantangan minggu ini"
+ "🎯 Retos de la semana": "🎯 Tantangan minggu ini",
+ "Sonido": "Suara",
+ "Música": "Musik",
+ "Más detalle": "Lebih detail"
 }

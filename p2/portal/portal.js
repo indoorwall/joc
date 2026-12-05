@@ -79,7 +79,7 @@
       try { const txt = await yt().game.loadData(); cargado = true; if (txt && !Object.keys(localStorage).some(k => /^del_barrio/.test(k))) { const o = JSON.parse(txt); for (const k of Object.keys(o)) localStorage.setItem(k, o[k]); } } catch (_) { cargado = true; }
     };
     P.guardarDatos = () => { clearTimeout(pendiente); pendiente = setTimeout(volcar, 1500); };
-    try { yt().system.onPause(() => { P.pausado = true; volcar(); }); yt().system.onResume(() => { P.pausado = false; }); } catch (_) { /* */ }
+    try { yt().system.onPause(() => { P.pausado = true; volcar(); try { P2.VIVO && P2.VIVO.pausa(true); } catch (_) { /* */ } }); yt().system.onResume(() => { P.pausado = false; try { P2.VIVO && P2.VIVO.pausa(false); } catch (_) { /* */ } }); } catch (_) { /* */ }
   }
 
   // ---------- App de móvil (Capacitor): AdMob para anuncios y RevenueCat para compras de Google/Apple ----------
@@ -165,4 +165,18 @@
       Storage.prototype.removeItem = function (k) { del.call(this, k); if (this === window.localStorage && esJuego(k)) P.guardarDatos(k, null); };
     } catch (_) { /* */ }
   }
+
+  // ---------- Sonido: silencio durante los anuncios y cuando el portal lo pide ----------
+  const vivo = () => P2.VIVO;
+  const conPausa = f => function () { try { vivo() && vivo().pausa(true); } catch (_) { /* */ } const r = Promise.resolve(f.apply(this, arguments)); const fin = () => { try { vivo() && vivo().pausa(false); } catch (_) { /* */ } }; r.then(fin, fin); return r; };
+  P.rewarded = conPausa(P.rewarded); P.interstitial = conPausa(P.interstitial);
+  P.silencio = false;
+  const silenciar = on => { P.silencio = !!on; try { vivo() && vivo().silencioExterno(P.silencio); } catch (_) { /* */ } };
+  if (ID === 'crazygames') {
+    P.listo.then(() => { try { if (!P.activo) return; const g = window.CrazyGames.SDK.game; silenciar(g.settings && g.settings.muteAudio); if (g.addSettingsChangeListener) g.addSettingsChangeListener(st => silenciar(st && st.muteAudio)); } catch (_) { /* */ } });
+  }
+  if (ID === 'youtube') {
+    try { const y = window.ytgame; if (y && y.IN_PLAYABLES_ENV) { silenciar(!y.system.isAudioEnabled()); y.system.onAudioEnabledChange(on => silenciar(!on)); } } catch (_) { /* */ }
+  }
+  P.alSilencio = silenciar;
 })(globalThis.P2 = globalThis.P2 || {});

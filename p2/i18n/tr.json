@@ -5409,5 +5409,8 @@
  "Puedes volver a presentarte cuando quieras.": "İstediğin zaman yeniden aday olabilirsin.",
  "<h2>👤 Cuenta y carreras</h2><p class=\"small\">": "<h2>👤 Hesap ve kariyerler</h2><p class=\"small\">",
  "\n        <button class=\"btn full\" data-act=\"guardarSalir\">💾 Guardar y salir</button><button class=\"btn w full\" data-act=\"carreras\">🗂️ Mis carreras</button>\n        <button class=\"btn w full\" data-act=\"cuenta\">👤 ": "\n        <button class=\"btn full\" data-act=\"guardarSalir\">💾 Kaydet ve çık</button><button class=\"btn w full\" data-act=\"carreras\">🗂️ Kariyerlerim</button>\n        <button class=\"btn w full\" data-act=\"cuenta\">👤 ",
- "🎯 Retos de la semana": "🎯 Haftanın görevleri"
+ "🎯 Retos de la semana": "🎯 Haftanın görevleri",
+ "Sonido": "Ses",
+ "Música": "Müzik",
+ "Más detalle": "Daha fazla ayrıntı"
 }

@@ -59,7 +59,7 @@ const SDK_VACIO = page => page.route('**/*', r => (/^file:/.test(r.request().url
     const log = await page.evaluate(() => window.__cg);
     check('CrazyGames: init → loadingStart → loadingStop → gameplayStart; para el juego durante el anuncio; midgame en pausa natural; guarda en su módulo', log[0] === 'init' && log[1] === 'loadingStart' && log.indexOf('loadingStop') < log.indexOf('gameplayStart') && log.includes('ad:midgame') && log.filter(x => x === 'gameplayStop').length >= 2 && log.includes('data:del_barrio_al_negocio_p2') && log.includes('get:del_barrio_al_negocio_p2'), JSON.stringify(log.filter((x, i, a) => a.indexOf(x) === i)));
     // El saldo de «Tu bolsillo» cuadra con el de arriba aunque un reto de la semana dé dinero
-    const cuadra = await page.evaluate(() => { const S = __P2.S; S.pendiente = null; const L = __P2.P2.retos(S); L.lista.forEach(x => { if (x.id === 'semanas') { x.hecho = false; x.prog = x.meta - 1; } });
+    const cuadra = await page.evaluate(() => { const S = __P2.S; S.pendiente = null; const L = __P2.P2.retos(S); L.lista[0] = Object.assign(L.lista[0], { id: 'semanas', hecho: false, meta: 12, prog: 11 });   // el reto «Juega N semanas» a un paso, sea cual sea la semana del calendario
       const R = __P2.P2.jugarSemana(S, 'descansar'); return R && R.bolsillo ? [R.bolsillo.saldo, Math.round(S.p.dinero), R.bolsillo.movs.some(m => /Retos|challenges/i.test(m[0]))] : null; });
     check('Dinero: el saldo de «Tu bolsillo» es el de arriba, también con el premio de un reto', cuadra && cuadra[0] === cuadra[1] && cuadra[2], JSON.stringify(cuadra));
     check('CrazyGames: sin errores', !errs.length, errs.join(' | '));
@@ -136,6 +136,25 @@ const SDK_VACIO = page => page.route('**/*', r => (/^file:/.test(r.request().url
     await page.goto(url('itch')); await page.waitForTimeout(600); await energiaBaja(page);
     check('itch.io: sin anuncios ni Premium', (await page.$$('button.rw')).length === 0 && await page.evaluate(() => { __P2.ir('tienda'); return [...document.querySelectorAll('[data-act="tiendaTab"]')].filter(b => b.offsetParent).length === 2; }) && !errs.length);
     await ctx.close();
+  }
+  // ---------- Juego vivo: modo visual en portales web, completo en Steam; sonido y silencio del portal ----------
+  {
+    const { ctx, page, errs } = await nuevo(); await SDK_VACIO(page);
+    await page.addInitScript(() => { const L = window.__cgS = [];
+      window.CrazyGames = { SDK: { environment: 'crazygames', init: async () => {},
+        game: { settings: { muteAudio: false }, addSettingsChangeListener: f => L.push(f), loadingStart() {}, loadingStop() {}, gameplayStart() {}, gameplayStop() {}, happytime() {} },
+        ad: { requestAd: (t, cb) => setTimeout(() => cb.adFinished && cb.adFinished(), 30) }, data: { getItem: () => null, setItem() {}, removeItem() {} } } }; });
+    await page.goto(url('crazygames')); await page.waitForTimeout(900);
+    const v = await page.evaluate(() => ({ visual: document.body.classList.contains('visual'), botones: (__P2.ir('ajustes'), [...document.querySelectorAll('.vivoAj button')].map(x => x.dataset.v)) }));
+    await page.click('.vivoAj [data-v="detalle"]'); await page.waitForTimeout(200);
+    const completo = await page.evaluate(() => !document.body.classList.contains('visual') && JSON.parse(localStorage.getItem('dban_pref')).detalle === true);
+    check('Modo visual por defecto en CrazyGames; Ajustes tiene Sonido, Música y Más detalle, y el cambio se recuerda', v.visual && v.botones.join() === 'sonido,musica,detalle' && completo, JSON.stringify(v));
+    const mute = await page.evaluate(async () => { const f = window.__cgS[0]; if (!f) return 'sin listener'; f({ muteAudio: true }); const a = __P2.P2.PORTAL.silencio; f({ muteAudio: false }); return a === true && __P2.P2.PORTAL.silencio === false; });
+    check('CrazyGames: respeta «silenciar audio» del portal', mute === true && !errs.length, String(mute) + errs.join(' | '));
+    await ctx.close();
+    const st = await nuevo(); await soloLocal(st.page); await st.page.goto(url('steam')); await st.page.waitForTimeout(700);
+    check('Steam: versión completa (todo el detalle) por defecto', await st.page.evaluate(() => !document.body.classList.contains('visual') && !!P2.VIVO));
+    await st.ctx.close();
   }
   await b.close();
   console.log(`\n${ok} de ${total} comprobaciones superadas.`); process.exit(ok === total ? 0 : 1);
